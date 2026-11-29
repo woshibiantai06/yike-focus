@@ -14,14 +14,16 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 
 | 设备 | 下载后怎么打开 |
 | --- | --- |
-| 电脑 | 下载 `Yike-Focus-Desktop.html`，保存到固定位置，用 Chrome 或 Edge 打开。之后继续用同一个浏览器和文件路径。 |
+| Windows | 解压 `Yike-Focus-Windows.zip` 到固定文件夹，打开 `Yike-Focus.exe`。再次打开会回到现有的一刻窗口。需要 Chrome 或 Edge。 |
+| 其他电脑 | 将 `Yike-Focus-Desktop.html` 保存到固定位置，用 Chrome 或 Edge 打开。升级时用新版 HTML 替换原文件，继续使用同一个浏览器。 |
 | 安卓 8.0 及以上 | 下载 `Yike-Focus-Android.apk`，从系统文件管理器打开。系统询问安装来源时，可只给这次使用的文件管理器授权，安装后可关闭授权。 |
 
 - 在**设置 → 语言 / Language**中切换简体中文和英文。
 - 专注默认 25 分钟、短休息 5 分钟，四轮后长休息 15 分钟。正向计时手动完成，休息默认 10 分钟。
 - 点倒计时或休息的数字可修改总时长，已计时间保留。计时中可切换任务，整轮时长计入完成或提前结束时选中的任务。
 - 在设置中选择倒计时结束提示。轻提示可接着正向计时或自动开始休息。持续响铃时，在闹钟上选择继续专注或开始休息。延长的专注与原倒计时合计为一条记录。
-- 报告可在柱状图、任务圆环、专注日历和每日时间轴间切换。时间轴按实际时段排布专注，暂停留白，跨午夜分到两天，旧记录标为估算。点日历日期可查看当天记录。报告配色有夜紫、暖白和薄荷。
+- 报告可在柱状图、任务圆环、专注日历和每日时间轴间切换。时间轴按实际时段排布专注，暂停留白，跨午夜分到两天，旧记录标为估算。点日历日期可查看当天记录。
+- 在「设置 → 外观主题」或报告色点选择全局配色。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
 - 点计时页上的任务名可以快速换任务。结束后可以核对这一轮的任务与时长，也可以补记、纠正任务。点圆环扇区或标注可以筛选专注记录。
 - 在「我的任务」点文件夹图标创建分类。文件夹左侧箭头可折叠，右侧加号可在里面建任务。拖动六点把手可以排序，或把任务拖进和拖出文件夹。
 - 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，计时和任务名会显示在通知栏，可以在通知里暂停和继续。「设置 → 在其他应用上显示悬浮计时」可以开启可拖动的计时窗。持续闹钟最多响铃、振动 3 分钟。
@@ -33,14 +35,16 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 
 | Device | Open the release download |
 | --- | --- |
-| Desktop | Save `Yike-Focus-Desktop.html` to a permanent folder and open it in Chrome or Edge. Keep using the same browser and file path. |
+| Windows | Extract `Yike-Focus-Windows.zip` to a permanent folder and open `Yike-Focus.exe`. Open it again to bring the existing Yike window forward. Requires Chrome or Edge. |
+| Other desktop | Save `Yike-Focus-Desktop.html` to a permanent folder and open it in Chrome or Edge. To upgrade, replace the old HTML in place and keep using the same browser. |
 | Android 8.0 and later | Open `Yike-Focus-Android.apk` in your file manager. If Android asks for permission to install from that source, you can grant it to the file manager and turn it off again after installation. |
 
 - Switch between Simplified Chinese and English in **Settings → 语言 / Language**.
 - Countdown mode defaults to 25 minutes of focus, a 5-minute break, and a 15-minute break after every four sessions. Count-up sessions end manually and have a 10-minute break by default.
 - Tap a countdown or break timer to change its total duration and keep the time already elapsed. You can switch tasks during a session. The task selected when the session ends gets the full session time.
 - Choose a focus countdown alert in Settings. A soft chime can keep counting up or start a break automatically. A ringing alarm lets you choose what happens next. Overtime and the planned focus time are logged together.
-- Switch between bars, a task donut, a focus calendar, and a daily timeline in Reports. The timeline shows focus blocks by time of day, leaves gaps for pauses, splits sessions at midnight, and labels estimates for older sessions. Tap a calendar date to see its sessions. Choose from three report themes.
+- Switch between bars, a task donut, a focus calendar, and a daily timeline in Reports. The timeline shows focus blocks by time of day, leaves gaps for pauses, splits sessions at midnight, and labels estimates for older sessions. Tap a calendar date to see its sessions.
+- Choose a theme in Settings or from the swatches in Reports. Default follows the timer phase. Twilight, Warm white, Mint, Deep ocean, and Apricot apply across the timer, tasks, and reports.
 - Tap the current task to switch tasks, check the task and duration after each session, or correct its task in the history. Tap a donut slice or label to filter the history.
 - Use the folder icon in My tasks to create a folder. Collapse it with the arrow or add a task with its plus button. Drag the dotted handles to reorder folders and tasks, or to move a task into or out of a folder.
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.
@@ -61,7 +65,7 @@ To build on Windows, install PowerShell, JDK 17 or later, Android SDK Platform 3
 ./android/build-apk.ps1
 ```
 
-The APK and desktop HTML are written to `release/`. Attach both artifacts to the same GitHub Release so desktop and Android users get the same interface and version. Builds signed with a different key require a separate installation from the official package. For a public fork, choose your own app ID.
+The APK and desktop HTML are written to `release/`. Run `./windows/build-launcher.ps1` afterward to build the Windows ZIP with the same desktop HTML. Attach all three artifacts to the same GitHub Release. Builds signed with a different key require a separate installation from the official package. For a public fork, choose your own app ID.
 
 ## 许可 · License
 

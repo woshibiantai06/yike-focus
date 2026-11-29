@@ -163,34 +163,51 @@
     }
     :root[data-theme="short"] { --canvas: #255c85; --wash: #366e96; --accent: #c8edff; --button-ink: #144b72; }
     :root[data-theme="long"] { --canvas: #286349; --wash: #367457; --accent: #cdf4d6; --button-ink: #1c5239; }
-    :root[data-theme="report"] {
-      --canvas: #39254d; --wash: #513863; --accent: #e9d4ff; --button-ink: #4a2f61;
+    :root[data-theme="plum"] {
+      --palette-canvas: #39254d; --palette-ink: #fffaf8;
+      --canvas: var(--palette-canvas); --wash: #513863; --accent: #e9d4ff; --button-ink: #4a2f61;
       --ring-2: #f4b6ce; --ring-3: #afdfd5; --ring-4: #ffd4ac; --ring-5: #b5bfff; --ring-6: #b8a4cb;
       --heat-1: #4d3862; --heat-2: #63477e; --heat-3: #765492; --heat-4: #885fa4;
     }
-    :root[data-theme="report"]:is([data-report-theme="paper"], [data-report-theme="mint"]) {
+    :root:is([data-theme="paper"], [data-theme="mint"], [data-theme="apricot"]) {
       color-scheme: light;
       --soft: #6b4f6720; --softer: #ffffffb8; --deep: #63516512; --selected-ink: #fffbfa;
     }
-    :root[data-theme="report"][data-report-theme="paper"] {
-      --canvas: #f8f3ed; --wash: #fffcf8; --ink: #31252e; --muted: #685461; --outline: #82576b33;
+    :root[data-theme="paper"] {
+      --palette-canvas: #f8f3ed; --palette-ink: #31252e;
+      --canvas: var(--palette-canvas); --wash: #fffcf8; --ink: var(--palette-ink); --muted: #685461; --outline: #82576b33;
       --accent: #8b426b; --button-ink: #713450;
       --ring-2: #c56880; --ring-3: #438a81; --ring-4: #bc7544; --ring-5: #7772aa; --ring-6: #99758e;
       --heat-1: #f2e3e7; --heat-2: #e9cbd7; --heat-3: #deaec5; --heat-4: #cf91af;
     }
-    :root[data-theme="report"][data-report-theme="mint"] {
-      --canvas: #eaf3ec; --wash: #f8fcf4; --ink: #20372f; --muted: #495e54; --outline: #46645640;
+    :root[data-theme="mint"] {
+      --palette-canvas: #eaf3ec; --palette-ink: #20372f;
+      --canvas: var(--palette-canvas); --wash: #f8fcf4; --ink: var(--palette-ink); --muted: #495e54; --outline: #46645640;
       --soft: #46645622; --accent: #2e6757; --button-ink: #245746;
       --ring-2: #ae607d; --ring-3: #5086a2; --ring-4: #a6753e; --ring-5: #7c70a7; --ring-6: #688583;
       --heat-1: #e0eee2; --heat-2: #c5e2d2; --heat-3: #a6d0ba; --heat-4: #86bfa5;
     }
-    :root[data-theme="report"]:is([data-report-theme="paper"], [data-report-theme="mint"]) .sidebar {
+    :root[data-theme="ocean"] {
+      --palette-canvas: #182c40; --palette-ink: #f3faff;
+      --canvas: var(--palette-canvas); --wash: #28445c; --accent: #beeaff; --button-ink: #1e465e;
+      --ink: var(--palette-ink); --muted: #d3e7f2; --outline: #d0edff32;
+      --ring-2: #b1c3fa; --ring-3: #94dfcc; --ring-4: #f7c492; --ring-5: #f0acc5; --ring-6: #8ea9bb;
+      --heat-1: #28465f; --heat-2: #365b78; --heat-3: #457397; --heat-4: #5386aa;
+    }
+    :root[data-theme="apricot"] {
+      --palette-canvas: #f4e4d4; --palette-ink: #3c2923;
+      --canvas: var(--palette-canvas); --wash: #fff6e9; --ink: var(--palette-ink); --muted: #674d41; --outline: #905f493b;
+      --soft: #905f4920; --accent: #954c33; --button-ink: #7d402d;
+      --ring-2: #a56583; --ring-3: #437f73; --ring-4: #b58133; --ring-5: #6774a6; --ring-6: #967664;
+      --heat-1: #f4dbc6; --heat-2: #efc4a8; --heat-3: #e2a583; --heat-4: #d58a64;
+    }
+    :root:is([data-theme="paper"], [data-theme="mint"], [data-theme="apricot"]) .sidebar {
       background: color-mix(in srgb, var(--canvas), var(--accent) 7%);
     }
-    :root[data-theme="report"]:is([data-report-theme="paper"], [data-report-theme="mint"]) .toast {
+    :root:is([data-theme="paper"], [data-theme="mint"], [data-theme="apricot"]) .toast {
       background: var(--wash); box-shadow: 0 8px 25px #43333922;
     }
-    :root:not([data-ready]) { transition: none; }
+    :root:not([data-ready]), :root[data-custom-theme] { transition: none; }
     * { box-sizing: border-box; }
     body { margin: 0; min-width: 290px; min-height: 100dvh; }
     h1, h2, p { margin: 0; }
@@ -208,7 +225,7 @@
       position: fixed; inset: 0; z-index: -1; overflow: clip; pointer-events: none;
       mix-blend-mode: soft-light;
     }
-    :root[data-theme="report"]:is([data-report-theme="paper"], [data-report-theme="mint"]) .desktop-cloth {
+    :root:is([data-theme="paper"], [data-theme="mint"], [data-theme="apricot"]) .desktop-cloth {
       --cloth-idle: .055; --cloth-near: .19; mix-blend-mode: multiply;
     }
     .desktop-cloth::before, .cloth-contact::before {
@@ -252,6 +269,7 @@
     }
     :root:has(.launch:not([hidden])) { overflow: hidden; }
     .launch[data-finished] { opacity: 0; }
+    :root[data-custom-theme] .launch { background: var(--canvas); }
     .launch-paper, .launch-film { position: absolute; inset: 0; width: 100%; height: 100%; }
     .launch-wave {
       transform-box: view-box; transform: translateY(114%);
@@ -415,7 +433,7 @@
     .task-drop-end[data-drop] { border-color: var(--accent); color: var(--ink); background: var(--soft); }
     .task-ghost {
       position: fixed; top: 0; left: 0; z-index: 35; pointer-events: none; max-width: min(220px, 69vw);
-      padding: 9px 13px; border-radius: 12px; background: var(--accent); color: var(--button-ink);
+      padding: 9px 13px; border-radius: 12px; background: var(--accent); color: var(--selected-ink, var(--button-ink));
       overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 13px; font-weight: 750;
       box-shadow: 0 6px 18px var(--deep);
     }
@@ -489,14 +507,18 @@
     @keyframes turn-dial { to { transform: rotate(1turn); } }
     .dial-ticks {
       --rim-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), black calc(100% - 5px));
-      background: repeating-conic-gradient(from -.31deg, #fff7ed66 0deg .62deg, transparent .62deg 6deg);
+      background: repeating-conic-gradient(from -.31deg, var(--dial-minor, #fff7ed66) 0deg .62deg, transparent .62deg 6deg);
       -webkit-mask-image: var(--rim-mask); mask-image: var(--rim-mask);
     }
     .dial-ticks.major {
       --rim-mask: radial-gradient(farthest-side, transparent calc(100% - 10px), black calc(100% - 9px));
-      background: repeating-conic-gradient(from -.56deg, #fff7ed87 0deg 1.12deg, transparent 1.12deg 30deg);
+      background: repeating-conic-gradient(from -.56deg, var(--dial-major, #fff7ed87) 0deg 1.12deg, transparent 1.12deg 30deg);
     }
-    .dial-track { inset: var(--orbit-inset); border: 2px solid #fff7ed62; }
+    .dial-track { inset: var(--orbit-inset); border: 2px solid var(--dial-minor, #fff7ed62); }
+    :root[data-custom-theme] .dial {
+      --dial-minor: color-mix(in srgb, var(--accent) 41%, transparent);
+      --dial-major: color-mix(in srgb, var(--accent) 59%, transparent);
+    }
     .dial-cursor { transform: rotate(var(--elapsed-angle)); }
     .dial-cursor::after {
       content: ""; position: absolute; top: calc(var(--orbit-inset) + 1px); left: 50%;
@@ -566,6 +588,8 @@
     }
     .timer-actions .primary:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 5px 0 #2b071534, 0 11px 24px #2609153f; }
     .timer-actions .primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #2b071534, 0 3px 7px #26091528; }
+    :root[data-custom-theme] .timer-actions .primary { background: var(--accent); color: var(--selected-ink, var(--button-ink)); }
+    :root[data-custom-theme] .timer-actions .primary:hover { background: color-mix(in srgb, var(--accent), var(--canvas) 10%); }
     .timer-actions .icon-button { grid-column: 3; width: 36px; min-height: 36px; border-radius: 50%; }
     .timer-actions .icon-button:disabled { visibility: hidden; }
     #toggle-timer { touch-action: manipulation; user-select: none; white-space: nowrap; padding-inline: 8px; }
@@ -630,9 +654,12 @@
     .theme-choices { display: inline-flex; align-items: center; gap: 7px; padding: 4px 6px; border: 1px solid var(--outline); border-radius: 999px; }
     .theme-choices button { width: 25px; height: 25px; padding: 0; border-radius: 50%; border: 3px solid var(--wash); background: var(--swatch); }
     .theme-choices button[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--accent); }
+    .theme-choices [data-palette="default"] { --swatch: conic-gradient(#a33948 0 33%, #255c85 0 66%, #286349 0); }
     .theme-choices [data-palette="plum"] { --swatch: #533663; }
     .theme-choices [data-palette="paper"] { --swatch: #fbf1e6; }
     .theme-choices [data-palette="mint"] { --swatch: #a2cdb8; }
+    .theme-choices [data-palette="ocean"] { --swatch: #28445c; }
+    .theme-choices [data-palette="apricot"] { --swatch: #e9b487; }
     .range { display: flex; align-items: center; gap: 8px; }
     .range output { min-width: 126px; text-align: center; font-size: 14px; font-weight: 750; }
     .report-overview { margin: 0 0 13px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -665,7 +692,11 @@
     .ring-face svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
     .ring-slice { stroke: var(--slice-color); }
     .ring-sweep { animation: trace-report-ring .78s var(--ease) both; }
-    @keyframes trace-report-ring { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+    @keyframes trace-report-ring {
+      from { stroke-dasharray: 0 101; }
+      99% { stroke-dasharray: 101 101; }
+      to { stroke-dasharray: none; }
+    }
     .ring-total { position: relative; width: 64%; text-align: center; pointer-events: none; }
     .ring-total strong { display: block; font-size: clamp(16px, 4vw, 20px); line-height: 1.2; font-weight: 850; text-wrap: balance; word-break: keep-all; }
     .ring-total span { color: var(--muted); font-size: 11px; }
@@ -817,6 +848,21 @@
     .check-field input { width: 17px; height: 17px; accent-color: var(--button-ink); }
     .language-field { margin-bottom: 12px; }
     .field select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--outline); border-radius: 10px; background: #fffaf8; }
+    #settings-dialog { max-height: calc(100dvh - 28px); overflow-y: auto; }
+    :root[data-custom-theme] dialog:not(#break-alarm) {
+      color-scheme: inherit;
+      --ink: inherit; --muted: inherit; --outline: inherit; --softer: inherit; --accent: inherit;
+      background: var(--wash);
+    }
+    :root[data-custom-theme] dialog:not(#break-alarm) .primary:not(.delete-confirm) {
+      background: var(--accent); color: var(--selected-ink, var(--button-ink));
+    }
+    :root[data-custom-theme] dialog:not(#break-alarm) .primary:hover:not(.delete-confirm) {
+      background: color-mix(in srgb, var(--accent), var(--canvas) 15%);
+    }
+    :root[data-custom-theme] .field select { background: var(--canvas); }
+    :root[data-custom-theme] .check-field input { accent-color: var(--accent); }
+    :root[data-custom-theme] dialog .delete-button { color: var(--ink); }
     #break-alarm {
       --alarm-color: #255c85; --alarm-light: #396e96; --alarm-ink: #e6f7ff;
       width: 100%; max-width: none; height: 100%; max-height: none; border: 0; border-radius: 0;
@@ -831,6 +877,13 @@
     .focus-alarm-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
     #break-alarm .focus-alarm-actions .primary { margin: 0; }
     .focus-alarm-actions .soft-button { color: var(--alarm-ink); background: #ffffff20; border-color: #ffffff55; }
+    :root[data-custom-theme] #break-alarm {
+      --ink: inherit; --accent: inherit; --outline: inherit;
+      --alarm-color: var(--canvas); --alarm-light: var(--wash); --alarm-ink: var(--accent);
+      color: var(--ink);
+    }
+    :root[data-custom-theme] #break-alarm .primary { color: var(--selected-ink, var(--button-ink)); background: var(--accent); }
+    :root[data-custom-theme] #break-alarm .soft-button { color: var(--ink); background: var(--soft); border-color: var(--outline); }
     .finish-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 10px; margin-top: 14px; }
     .picker-list { display: grid; gap: 5px; max-height: min(50dvh, 350px); overflow-y: auto; padding: 3px; }
     .picker-list button { padding: 9px 12px; text-align: start; overflow-wrap: anywhere; }
@@ -1128,10 +1181,13 @@
               <output id="report-range" aria-live="polite"></output>
               <button type="button" class="icon-button small" id="next-period" aria-label="下一个统计周期" title="下一期" disabled><i class="ico arrow" aria-hidden="true"></i></button>
             </div>
-            <div class="theme-choices" role="group" aria-label="报告配色">
-              <button type="button" data-palette="plum" aria-label="夜紫" title="夜紫" aria-pressed="true"></button>
+            <div class="theme-choices" role="group" aria-label="外观主题">
+              <button type="button" data-palette="default" aria-label="默认" title="默认" aria-pressed="true"></button>
+              <button type="button" data-palette="plum" aria-label="夜紫" title="夜紫" aria-pressed="false"></button>
               <button type="button" data-palette="paper" aria-label="暖白" title="暖白" aria-pressed="false"></button>
               <button type="button" data-palette="mint" aria-label="薄荷" title="薄荷" aria-pressed="false"></button>
+              <button type="button" data-palette="ocean" aria-label="深海" title="深海" aria-pressed="false"></button>
+              <button type="button" data-palette="apricot" aria-label="杏茶" title="杏茶" aria-pressed="false"></button>
             </div>
           </div>
         </div>
@@ -1203,6 +1259,12 @@
     <form id="settings-form">
       <div class="dialog-header"><h2 id="settings-title">计时设置</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
       <button type="button" class="text-button" id="open-backup">备份与迁移</button>
+      <label class="field">外观主题
+        <select id="app-theme">
+          <option value="default">默认</option><option value="plum">夜紫</option><option value="paper">暖白</option>
+          <option value="mint">薄荷</option><option value="ocean">深海</option><option value="apricot">杏茶</option>
+        </select>
+      </label>
       <p class="report-subtitle">每个阶段的时长（分钟）</p>
       <div class="settings-fields" id="settings-fields">
         <label class="field">专注 <input type="number" id="focus-minutes" min="1" max="120" step="1" required></label>
@@ -1294,7 +1356,7 @@
     const englishMarkup = {
       '点击数字改时长': 'Tap the time to edit',
       '调整时长': 'Edit duration', '总时长（分钟）': 'Total duration in minutes', '应用': 'Apply',
-      '报告配色': 'Report color palette', '夜紫': 'Twilight', '暖白': 'Warm white', '薄荷': 'Mint',
+      '外观主题': 'Appearance', '默认': 'Default', '夜紫': 'Twilight', '暖白': 'Warm white', '薄荷': 'Mint', '深海': 'Deep ocean', '杏茶': 'Apricot',
       '报告视图': 'Report chart', '柱状': 'Bars', '圆环': 'Ring', '日历': 'Calendar',
       '一刻': 'Yike', '番茄钟': 'Focus timer', '工作台侧栏': 'Workspace sidebar',
       '收起导航': 'Close navigation', '主导航': 'Main navigation', '任务': 'Tasks', '报告': 'Reports',
@@ -1578,12 +1640,15 @@
       const rest = mode !== 'focus';
       const taskName = rest ? null : selectedTask()?.name;
       const nextBreak = nextCountdownBreak();
+      const palette = document.documentElement.hasAttribute('data-custom-theme') ? getComputedStyle(document.documentElement) : null;
       nativeTimer.updateTimer(JSON.stringify({
         id, status: state.breakAlert?.mode === 'focus' ? 'waiting' : status,
         rest, endAt, english, duration, remaining, elapsed, resumedAt, sound: state.settings.sound, countdown: !countingUp,
         focusAlert: state.settings.focusAlert, focusAfter: state.settings.focusAfter,
         nextBreakDuration: state.settings[nextBreak] * MINUTE, nextBreakTitle: modeNames[nextBreak],
         controlCursor: state.nativeControlCursor ?? 0,
+        floatingBackground: palette?.getPropertyValue('--palette-canvas').trim(),
+        floatingInk: palette?.getPropertyValue('--palette-ink').trim(),
         when: countingUp ? resumedAt - elapsed : endAt,
         title: taskName ? `${modeNames[mode]} · ${taskName}` : modeNames[mode]
       }));
@@ -1881,10 +1946,18 @@
 
     function renderTheme() {
       const phase = state.timer.mode === 'rest' ? 'short' : state.timer.mode;
-      document.documentElement.dataset.theme = view === 'report' ? 'report' : phase;
-      const palette = state.settings.reportPalette ?? 'plum';
-      document.documentElement.dataset.reportTheme = palette;
+      const palette = state.settings.appTheme ?? 'default';
+      const custom = palette !== 'default';
+      const root = document.documentElement;
+      root.dataset.theme = custom ? palette : view === 'report' ? state.settings.reportPalette ?? 'plum' : phase;
+      root.toggleAttribute('data-custom-theme', custom);
       for (const button of paletteButtons) button.setAttribute('aria-pressed', button.dataset.palette === palette);
+    }
+
+    function chooseAppTheme(palette) {
+      state.settings.appTheme = palette;
+      delete state.settings.reportPalette;
+      renderTheme();
     }
 
     function changeView(nextView) {
@@ -2887,32 +2960,37 @@
       svg.setAttribute('aria-label', label || tr('还没有专注记录', 'No focus sessions yet'));
       const radius = 78;
       const circumference = 2 * Math.PI * radius;
+      const width = 15;
+      const gap = 4.5;
+      const minLength = width + gap + 9;
       const circle = { cx: 100, cy: 100, r: radius, pathLength: 100, fill: 'none', transform: 'rotate(-90 100 100)' };
       const sweep = reportSVG('circle', {
-        ...circle, class: 'ring-sweep', stroke: 'white', 'stroke-width': 19,
-        'stroke-dasharray': '100 100', 'stroke-dashoffset': 0
+        ...circle, class: 'ring-sweep', stroke: 'white', 'stroke-width': 19
       });
       const mask = reportSVG('mask', { id: 'report-ring-mask', 'mask-type': 'alpha' });
       mask.append(sweep);
       const arcs = reportSVG('g', { mask: 'url(#report-ring-mask)' });
       svg.append(mask, arcs);
-      // Reserve a small visible span for very short sessions. Labels always use the actual durations.
-      const visibleDurations = slices.map(({ duration }) => Math.max(duration, total * .008));
-      const visibleTotal = visibleDurations.reduce((sum, duration) => sum + duration, 0);
+      // Reserve room for both caps and a short stroke, then share the remaining space above that minimum.
+      const lengths = slices.map(({ duration }) => circumference * duration / total);
+      const surplus = lengths.reduce((sum, length) => sum + Math.max(0, length - minLength), 0);
+      const available = circumference - minLength * lengths.length;
       const single = slices.length === 1;
+      const inset = 50 * (width + gap) / circumference;
       let offset = 0;
       const callouts = [];
       for (const [index, descriptor] of slices.entries()) {
         const { duration, color, label } = descriptor;
-        const arc = 100 * visibleDurations[index] / visibleTotal;
-        const length = circumference * arc / 100;
-        const gap = Math.min(3.2, .2 * length);
-        const width = Math.min(15, .68 * length);
-        const inset = single ? 0 : 50 * (width + gap) / circumference;
+        const length = minLength + available * Math.max(0, lengths[index] - minLength) / surplus;
+        const arc = 100 * length / circumference;
         const slice = reportSVG('circle', {
-          ...circle, class: 'ring-slice', 'data-ring-index': index, 'stroke-width': width, 'stroke-linecap': 'round',
-          'stroke-dasharray': `${arc - 2 * inset} ${100 - arc + 2 * inset}`, 'stroke-dashoffset': -offset - inset
+          ...circle, class: 'ring-slice', 'data-ring-index': index, 'stroke-width': width, 'stroke-linecap': 'round'
         });
+        if (!single) {
+          const dash = arc - 2 * inset;
+          slice.setAttribute('stroke-dasharray', `${dash} ${100 - dash}`);
+          slice.setAttribute('stroke-dashoffset', -offset - inset);
+        }
         slice.style.setProperty('--slice-color', color);
         const title = reportSVG('title', {});
         title.textContent = `${label} · ${durationText(duration)}`;
@@ -3413,9 +3491,8 @@
       renderReport();
     });
     for (const button of paletteButtons) button.addEventListener('click', () => {
-      state.settings.reportPalette = button.dataset.palette;
+      chooseAppTheme(button.dataset.palette);
       saveState();
-      renderTheme();
     });
     byId('chart').addEventListener('click', (event) => {
       const cell = event.target.closest('.calendar-day');
@@ -3623,6 +3700,7 @@
       byId('focus-after-field').hidden = state.settings.focusAlert === 'alarm';
       byId('button-sounds').checked = state.settings.buttonSound;
       updateFloatingSetting();
+      byId('app-theme').value = state.settings.appTheme ?? 'default';
       byId('language').value = tr('zh', 'en');
       byId('settings-dialog').showModal();
     });
@@ -3663,6 +3741,7 @@
       state.settings.focusAlert = byId('focus-alert').value;
       state.settings.focusAfter = byId('focus-after').value;
       state.settings.buttonSound = byId('button-sounds').checked;
+      if (byId('app-theme').value !== (state.settings.appTheme ?? 'default')) chooseAppTheme(byId('app-theme').value);
       if (nativeTimer && nativeTimer.floatingEnabled() !== byId('floating-timer').checked) {
         nativeTimer.setFloating(byId('floating-timer').checked);
       }

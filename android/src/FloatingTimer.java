@@ -35,10 +35,11 @@ final class FloatingTimer {
         Context app = context.getApplicationContext();
         if (clock == null && !show(app, openApp)) return;
         GradientDrawable pill = new GradientDrawable();
-        pill.setColor(state.optBoolean("rest") ? 0xff255c85 : 0xff922f45);
+        pill.setColor(color(state, "floatingBackground", state.optBoolean("rest") ? 0xff255c85 : 0xff922f45));
         pill.setCornerRadius(px(app, 24));
         pill.setStroke(px(app, 1), 0x57ffffff);
         clock.setBackground(pill);
+        clock.setTextColor(color(state, "floatingInk", Color.WHITE));
         clock.setContentDescription(state.optString("title"));
         clock.setCountDown(countdown);
         if (running) {
@@ -97,6 +98,16 @@ final class FloatingTimer {
 
     private static int px(Context context, int dp) {
         return Math.round(dp * context.getResources().getDisplayMetrics().density);
+    }
+
+    private static int color(JSONObject state, String key, int fallback) {
+        String value = state.optString(key);
+        if (value.isEmpty()) return fallback;
+        try {
+            return Color.parseColor(value);
+        } catch (IllegalArgumentException invalid) {
+            return fallback;
+        }
     }
 
     private static final class DragClock implements android.view.View.OnTouchListener {
