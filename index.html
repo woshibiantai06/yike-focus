@@ -726,6 +726,42 @@
     .heat-key { display: flex; justify-content: flex-end; align-items: center; gap: 4px; color: var(--muted); font-size: 10px; margin: 8px 0 0; }
     .heat-key i { width: 13px; height: 13px; border: 1px solid var(--outline); border-radius: 4px; background: var(--day-fill, var(--softer)); }
     @keyframes fill-calendar { from { transform: translateY(100%); } 82% { transform: translateY(-3%); } }
+    .timeline { display: grid; gap: 10px; padding: 10px 0 9px; }
+    .timeline-axis { position: relative; min-width: 0; height: calc(var(--timeline-height) * 1px); }
+    .timeline-track {
+      position: absolute; inset: 0 0 0 60px; border-radius: 14px;
+      background: color-mix(in srgb, var(--canvas), var(--ink) 4%);
+    }
+    .timeline-tick {
+      position: absolute; top: var(--timeline-top); inset-inline: 0;
+      display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; transform: translateY(-50%);
+      color: var(--muted); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .timeline-tick::after { content: ""; border-top: 1px solid var(--outline); }
+    .timeline-blocks { position: absolute; inset: 0 4px 0 64px; }
+    .timeline-block {
+      position: absolute; top: var(--timeline-top); left: var(--timeline-left); height: var(--timeline-size);
+      width: var(--timeline-width); min-height: 2px; display: flex; gap: 4px 10px; align-items: center;
+      justify-content: space-between; overflow: hidden; padding: 0 9px 0 11px;
+      border: 1px solid color-mix(in srgb, var(--slice-color), transparent 67%);
+      border-inline-start: 4px solid var(--slice-color); border-radius: 9px;
+      background: color-mix(in srgb, var(--canvas), var(--slice-color) 19%);
+      color: var(--ink); font-size: 12px; line-height: 1.3; text-align: start;
+      transition: background .2s var(--ease), opacity .2s var(--ease);
+    }
+    .timeline-block:hover, .timeline-block[aria-pressed="true"] {
+      background: color-mix(in srgb, var(--canvas), var(--slice-color) 33%);
+    }
+    .timeline-block:active:not(:disabled) { transform: none; }
+    .timeline-block:focus-visible { outline-offset: -2px; }
+    .timeline-block strong { min-width: 0; flex: 1 1 5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .timeline-block span { font-size: 10px; font-weight: 650; white-space: nowrap; color: var(--muted); }
+    .timeline-block[data-overlap] span { display: none; }
+    .timeline-block[data-estimated] { border-block-style: dashed; }
+    .timeline-block[data-small] { padding: 0; }
+    .timeline-block[data-small] > * { display: none; }
+    .timeline[data-filtered] .timeline-block[aria-pressed="false"] { opacity: .45; }
+    .timeline-note { padding-top: 4px; font-size: 11px; color: var(--muted); line-height: 1.55; }
     .data-list { display: grid; list-style: none; margin: 10px 0 0; padding: 0; }
     .data-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--outline); font-size: 13px; }
     .data-labels { min-width: 0; }
@@ -926,6 +962,11 @@
       .timer-actions .primary { min-height: 46px; }
     }
     @media (max-width: 490px) {
+      .chart-switch button { padding-inline: 8px; }
+      .timeline-tick { grid-template-columns: 43px 1fr; gap: 4px; }
+      .timeline-track { inset-inline-start: 47px; }
+      .timeline-blocks { inset-inline-start: 51px; }
+      .timeline-block:not([data-small]) { padding-inline: 6px; column-gap: 4px; }
       .calendar-grid { gap: 3px; }
       .calendar-day { border-radius: 8px; }
       .calendar-day small { font-size: 8px; }
@@ -1071,7 +1112,7 @@
       </section>
       <section id="report-view" aria-label="专注报告" hidden>
         <div class="report-toolbar">
-          <div class="periods" role="group" aria-label="报告统计周期">
+          <div class="periods" id="report-periods" role="group" aria-label="报告统计周期">
             <button type="button" data-period="day" aria-pressed="false">日</button>
             <button type="button" data-period="week" aria-pressed="true">周</button>
             <button type="button" data-period="month" aria-pressed="false">月</button>
@@ -1092,7 +1133,7 @@
         </div>
         <div class="overview report-overview">
           <div class="overview-card"><p class="overview-label">专注时长</p><strong id="report-duration">0 分钟</strong></div>
-          <div class="overview-card"><p class="overview-label">完成轮次</p><strong id="report-count">0 轮</strong></div>
+          <div class="overview-card"><p class="overview-label" id="report-count-label">完成轮次</p><strong id="report-count">0 轮</strong></div>
           <div class="overview-card"><p class="overview-label">涉及任务</p><strong id="report-task-count">0 项</strong></div>
         </div>
         <section class="report-card" aria-labelledby="trend-title">
@@ -1102,6 +1143,7 @@
               <button type="button" data-chart="bars" aria-pressed="true">柱状</button>
               <button type="button" data-chart="ring" aria-pressed="false">圆环</button>
               <button type="button" data-chart="calendar" aria-pressed="false">日历</button>
+              <button type="button" data-chart="timeline" aria-pressed="false">时间轴</button>
             </div>
           </div>
           <p class="report-subtitle" id="trend-label">按天统计专注分钟数</p><div class="chart" id="chart"></div>
@@ -1114,7 +1156,7 @@
           <p class="report-subtitle" id="history-filter" aria-live="polite" hidden></p>
           <p class="empty" id="history-empty">完成一轮专注后，记录会出现在这里。</p><ul class="data-list" id="history" hidden></ul>
         </section>
-        <p class="report-footnote">按结束时间归档。提前结束的专注按实际时长计入报告。</p>
+        <p class="report-footnote" id="report-footnote">按结束时间归档。提前结束的专注按实际时长计入报告。</p>
       </section>
     </main>
   </div>
@@ -1250,7 +1292,7 @@
       '报告统计周期': 'Report period', '日': 'Day', '周': 'Week', '月': 'Month', '年': 'Year',
       '上一个统计周期': 'Previous period', '上一期': 'Previous', '下一个统计周期': 'Next period', '下一期': 'Next',
       '专注时长': 'Focus time', '完成轮次': 'Sessions', '涉及任务': 'Tasks', '专注趋势': 'Focus trend',
-      '按任务统计': 'By task', '这个周期还没有专注记录。': 'No focus sessions in this period.',
+      '按任务统计': 'By task', '这个周期还没有专注记录。': 'No focus sessions in this period.', '时间轴': 'Timeline',
       '专注记录': 'Session history', '查看全部': 'Show all',
       '按结束时间归档。提前结束的专注按实际时长计入报告。': 'Reports use the finish time and include time spent on sessions ended early.',
       '补任务': 'Add task', '补记任务': 'Add a task to this session', '关联任务': 'Task', '新任务名称': 'New task name',
@@ -1297,10 +1339,12 @@
     let fullDate;
     let monthDate;
     let clockDate;
+    let clockSeconds;
     let view = 'timer';
     let drawerOpen = false;
     let reportPeriod = 'week';
     let reportOffset = 0;
+    let timelineOffset = 0;
     let reportTaskFilter;
     let chartTransition;
     let editingTimer;
@@ -1346,6 +1390,7 @@
       fullDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric' });
       monthDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' });
       clockDate = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      clockSeconds = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     }
 
     function idleTimer(mode, settings, kind = 'countdown') {
@@ -2099,13 +2144,14 @@
 
     function continueAfterCountdown(resumedAt) {
       const timer = state.timer;
-      Object.assign(timer, { overtime: true, status: 'running', elapsed: timer.duration, resumedAt, endAt: null });
+      Object.assign(timer, { overtime: true, status: 'running', elapsed: timer.duration, resumedAt, endAt: null, focusSince: resumedAt });
       saveState();
       renderTimer();
     }
 
     function focusDeadline(now) {
       const timer = state.timer;
+      closeFocusSpan(timer, timer.endAt);
       if (state.settings.focusAlert === 'alarm') {
         timer.status = 'paused';
         timer.remaining = 0;
@@ -2148,7 +2194,13 @@
         const taskName = task?.name ?? null;
         const duration = countingUp ? elapsedTime(now) : early ? finished.duration - remainingTime(now) : finished.duration;
         if (duration > 0) {
-          state.records.push({ id, taskId, taskName, kind, duration, endAt: early ? now : finished.endAt });
+          const endAt = early ? now : finished.endAt;
+          closeFocusSpan(finished, endAt);
+          const record = { id, taskId, taskName, kind, duration, endAt };
+          if (finished.focusSpans?.reduce((total, span) => total + span.endAt - span.startAt, 0) === duration) {
+            record.focusSpans = finished.focusSpans;
+          }
+          state.records.push(record);
           state.receiptId = id;
         }
         const name = taskName ? tr(`「${taskName}」`, `“${taskName}” · `) : '';
@@ -2200,8 +2252,19 @@
       return true;
     }
 
+    function closeFocusSpan(timer, endAt) {
+      const startAt = timer.focusSince;
+      delete timer.focusSince;
+      if (!Number.isFinite(startAt) || !Number.isFinite(endAt) || endAt <= startAt) return;
+      const spans = timer.focusSpans ??= [];
+      const last = spans.at(-1);
+      if (last?.endAt === startAt) last.endAt = endAt;
+      else spans.push({ startAt, endAt });
+    }
+
     function pauseTimer(now) {
       const timer = state.timer;
+      closeFocusSpan(timer, now);
       if (isCountUpFocus()) {
         timer.elapsed = elapsedTime(now);
         timer.resumedAt = null;
@@ -2214,6 +2277,7 @@
 
     function resumeTimer(timer, now) {
       timer.status = 'running';
+      if (timer.mode === 'focus') timer.focusSince = now;
       if (isCountUpFocus(timer)) timer.resumedAt = now;
       else timer.endAt = now + timer.remaining;
     }
@@ -2524,6 +2588,31 @@
       return state.records.filter(({ endAt }) => endAt >= start.getTime() && endAt < end.getTime());
     }
 
+    function dayOffset(date) {
+      const asUTC = (local) => Date.UTC(local.getFullYear(), local.getMonth(), local.getDate());
+      return Math.round((asUTC(date) - asUTC(new Date())) / (24 * 60 * MINUTE));
+    }
+
+    function timelineRecords(start, end) {
+      const dayStart = start.getTime();
+      const dayEnd = end.getTime();
+      const result = [];
+      for (const record of state.records) {
+        const estimated = !record.focusSpans?.length;
+        const spans = estimated ? [{ startAt: record.endAt - record.duration, endAt: record.endAt }] : record.focusSpans;
+        const visible = [];
+        for (const span of spans) {
+          const startAt = Math.max(span.startAt, dayStart);
+          const endAt = Math.min(span.endAt, dayEnd);
+          if (endAt > startAt) visible.push({ startAt, endAt, endsAtMidnight: endAt === dayEnd });
+        }
+        if (!visible.length) continue;
+        const duration = visible.reduce((total, span) => total + (span.endAt - span.startAt), 0);
+        result.push({ ...record, duration, timelineSpans: visible, estimated });
+      }
+      return result;
+    }
+
     const totalDuration = (records) => records.reduce((total, record) => total + record.duration, 0);
 
     function renderToday(now = new Date()) {
@@ -2781,13 +2870,88 @@
       return panel;
     }
 
-    function renderChart(type, records, start, end, slices) {
+    function timelineRange(span) {
+      const seconds = span.endAt - span.startAt < MINUTE;
+      const format = seconds ? clockSeconds : clockDate;
+      const last = span.endsAtMidnight ? (seconds ? '24:00:00' : '24:00') : format.format(span.endAt);
+      return `${format.format(span.startAt)}–${last}`;
+    }
+
+    function buildTimeline(records, start, end, nameFor, colors) {
+      if (!records.length) {
+        return element('p', 'empty', tr('这一天还没有专注记录。', 'No focus sessions on this day.'));
+      }
+      const hour = 60 * MINUTE;
+      const dayStart = start.getTime();
+      const dayEnd = end.getTime();
+      const spans = records.flatMap((record) => record.timelineSpans.map((span) => ({ ...span, record })));
+      spans.sort((a, b) => a.startAt - b.startAt || b.endAt - a.endAt);
+      const roundDown = (time) => dayStart + Math.floor((time - dayStart) / hour) * hour;
+      const from = Math.min(roundDown(spans[0].startAt), dayEnd - 2 * hour);
+      const last = spans.reduce((latest, span) => Math.max(latest, span.endAt), from);
+      const to = Math.min(dayEnd, Math.max(from + 2 * hour, roundDown(last - 1) + hour));
+      const hours = (to - from) / hour;
+      const height = Math.max(62 * hours, Math.min(104 * hours, 462));
+      const percent = (value) => `${100 * value / (to - from)}%`;
+      const plot = element('div', 'timeline');
+      const axis = element('div', 'timeline-axis');
+      axis.style.setProperty('--timeline-height', height);
+      axis.append(element('div', 'timeline-track'));
+      for (let tick = from; tick <= to; tick += hour) {
+        const mark = element('div', 'timeline-tick', tick === dayEnd ? '24:00' : clockDate.format(tick));
+        mark.style.setProperty('--timeline-top', percent(tick - from));
+        mark.setAttribute('aria-hidden', 'true');
+        axis.append(mark);
+      }
+      let columns = [];
+      let clusterEnd = from;
+      for (const span of spans) {
+        if (span.startAt >= clusterEnd) columns = [];
+        clusterEnd = Math.max(clusterEnd, span.endAt);
+        const emptyColumn = columns.findIndex((until) => until <= span.startAt);
+        span.column = emptyColumn < 0 ? columns.length : emptyColumn;
+        span.columns = columns;
+        columns[span.column] = span.endAt;
+      }
+      const blocks = element('div', 'timeline-blocks');
+      for (const span of spans) {
+        const { record, startAt, endAt, column, columns: lanes } = span;
+        const name = nameFor(record);
+        const range = (record.estimated ? tr('约 ', 'Est. ') : '') + timelineRange(span);
+        const block = element('button', 'timeline-block');
+        block.type = 'button';
+        block.dataset.recordId = record.id;
+        block.setAttribute('aria-pressed', 'false');
+        block.setAttribute('aria-controls', 'history-section');
+        block.title = `${range} · ${name ?? unassigned()} · ${durationText(endAt - startAt)}`;
+        block.setAttribute('aria-label', block.title);
+        block.toggleAttribute('data-estimated', record.estimated);
+        block.toggleAttribute('data-small', height * (endAt - startAt) / (to - from) < 19);
+        block.toggleAttribute('data-overlap', lanes.length > 1);
+        block.style.setProperty('--slice-color', colors.get(name) ?? 'var(--accent)');
+        block.style.setProperty('--timeline-top', percent(startAt - from));
+        block.style.setProperty('--timeline-size', percent(endAt - startAt));
+        block.style.setProperty('--timeline-left', `${100 * column / lanes.length}%`);
+        block.style.setProperty('--timeline-width', `calc(${100 / lanes.length}% - ${lanes.length > 1 ? 3 : 0}px)`);
+        block.append(element('strong', '', name ?? unassigned()), element('span', '', range));
+        blocks.append(block);
+      }
+      axis.append(blocks);
+      plot.append(axis);
+      if (records.some(({ estimated }) => estimated)) {
+        plot.append(element('p', 'timeline-note', tr('虚线和「约」表示旧记录的开始时间由时长推算。', 'Dashed blocks are estimates based on older session durations.')));
+      }
+      return plot;
+    }
+
+    function renderChart(type, records, start, end, slices, nameFor, colors) {
       const chart = byId('chart');
       const previousHeight = chart.getBoundingClientRect().height;
       const switching = chart.dataset.type !== type;
       chartTransition?.cancel();
       const panel = type === 'ring' ? buildRing(slices)
-        : type === 'calendar' ? buildCalendar(records, start, end) : buildBars(records, start, end);
+        : type === 'calendar' ? buildCalendar(records, start, end)
+        : type === 'timeline' ? buildTimeline(records, start, end, nameFor, colors) : buildBars(records, start, end);
       chart.replaceChildren(panel);
       chart.dataset.type = type;
       if (switching && previousHeight > 0 && !reducedMotion.matches) {
@@ -2832,9 +2996,15 @@
         const { endAt, taskName, taskId, duration, kind } = record;
         const date = new Date(endAt);
         const finishedAt = `${shortDate(date)} ${clockDate.format(date)}`;
-        const detail = english ? finishedAt : `${finishedAt} 完成`;
+        const times = record.timelineSpans;
+        let detail = english ? finishedAt : `${finishedAt} 完成`;
+        if (times) {
+          detail = (record.estimated ? tr('约 ', 'Est. ') : '') + times.slice(0, 2).map(timelineRange).join(' · ');
+          if (times.length > 2) detail += tr(` 等 ${times.length} 段`, ` · ${times.length} blocks`);
+        }
         const kindDetail = kind === 'countup' ? ` · ${kindNames.countup}` : '';
-        const row = reportRow(taskName ?? unassigned(), detail + kindDetail, duration, null, colors.get(nameFor(record)));
+        const name = times ? nameFor(record) : taskName;
+        const row = reportRow(name ?? unassigned(), detail + kindDetail, duration, null, colors.get(nameFor(record)));
         const controls = element('span', 'history-controls');
         controls.append(row.lastElementChild);
         const assigned = Boolean(taskName || taskId);
@@ -2847,7 +3017,7 @@
           icon.setAttribute('aria-hidden', 'true');
           assign.append(icon);
         }
-        assign.addEventListener('click', () => openAssignTask(record));
+        assign.addEventListener('click', () => openAssignTask(times ? state.records.find(({ id }) => id === record.id) : record));
         controls.append(assign);
         row.append(controls);
         entries.append(row);
@@ -2864,11 +3034,16 @@
     function renderReport() {
       for (const button of periodButtons) button.setAttribute('aria-pressed', button.dataset.period === reportPeriod);
       const chartType = state.settings.reportChart ?? 'bars';
+      const isTimeline = chartType === 'timeline';
       for (const button of chartButtons) button.setAttribute('aria-pressed', button.dataset.chart === chartType);
-      const [start, end, label] = dateRange(reportPeriod, reportOffset);
+      const offset = isTimeline ? timelineOffset : reportOffset;
+      const [start, end, label] = dateRange(isTimeline ? 'day' : reportPeriod, offset);
+      byId('report-periods').hidden = isTimeline;
       byId('report-range').textContent = label;
-      byId('next-period').disabled = reportOffset === 0;
-      const records = recordsWithin(start, end).sort((a, b) => b.endAt - a.endAt);
+      byId('next-period').disabled = offset === 0;
+      const records = isTimeline
+        ? timelineRecords(start, end).sort((a, b) => b.timelineSpans.at(-1).endAt - a.timelineSpans.at(-1).endAt)
+        : recordsWithin(start, end).sort((a, b) => b.endAt - a.endAt);
       const currentNames = new Map(state.tasks.map((task) => [task.id, task.name]));
       const nameFor = (record) => currentNames.get(record.taskId) ?? record.reportTaskName ?? record.taskName ?? null;
       const groups = new Map();
@@ -2881,6 +3056,7 @@
       }
       byId('report-duration').textContent = durationText(totalDuration(records));
       byId('report-count').textContent = sessions(records.length);
+      byId('report-count-label').textContent = isTimeline ? tr('涉及轮次', 'Sessions') : tr('完成轮次', 'Sessions');
       const taskCount = groups.size - Number(groups.has(null));
       byId('report-task-count').textContent = tr(`${taskCount} 项`, countLabel(taskCount, 'task'));
       const barSubtitle = {
@@ -2890,18 +3066,24 @@
         year: tr('每月累计的专注分钟数', 'Focus minutes per month')
       }[reportPeriod];
       byId('trend-title').textContent = chartType === 'ring' ? tr('专注分布', 'Focus distribution')
-        : chartType === 'calendar' ? tr('专注日历', 'Focus calendar') : tr('专注趋势', 'Focus trend');
+        : chartType === 'calendar' ? tr('专注日历', 'Focus calendar')
+        : isTimeline ? tr('每日专注时间轴', 'Daily timeline') : tr('专注趋势', 'Focus trend');
       byId('trend-label').hidden = chartType === 'ring';
       byId('trend-label').textContent = chartType === 'calendar'
         ? tr('颜色越深，当天专注越久。点日期查看记录。', 'Darker days have more focus time. Tap a date to see its sessions.')
-        : barSubtitle;
+        : isTimeline ? tr('按一天中的实际时间排布。点专注块可查看对应任务。', 'Focus sessions by time of day. Select a block to see sessions for that task.') : barSubtitle;
+      byId('report-footnote').textContent = isTimeline
+        ? tr('暂停期间留白，跨午夜的专注分到两天。', 'Pauses appear as gaps. Sessions across midnight are split by day.')
+        : tr('按结束时间归档。提前结束的专注按实际时长计入报告。', 'Reports use the finish time and include time spent on sessions ended early.');
       const sortedGroups = [...groups].sort(([, a], [, b]) => b.duration - a.duration);
-      const slices = chartType === 'ring' ? circularGroups(sortedGroups) : [];
+      const slices = chartType === 'ring' || isTimeline ? circularGroups(sortedGroups) : [];
       const colors = new Map(slices.flatMap(({ names, color }) => names.map((name) => [name, color])));
-      renderChart(chartType, records, start, end, slices);
+      renderChart(chartType, records, start, end, slices, nameFor, colors);
       const taskButtons = new Map();
       const sliceFilters = slices.map(({ names }) => names.length === 1 ? names[0] : names);
       const ring = byId('chart').querySelector('.ring-layout');
+      const timeline = byId('chart').querySelector('.timeline');
+      const timelineTasks = timeline ? new Map(records.map((record) => [String(record.id), nameFor(record)])) : null;
       const matches = (first, second) => first === second
         || (Array.isArray(first) && Array.isArray(second) && first.length === second.length && first.every((name) => second.includes(name)));
       const applyTaskFilter = (name, moveFocus = true) => {
@@ -2918,6 +3100,13 @@
             node.querySelector('button')?.setAttribute('aria-pressed', selected);
           }
         }
+        if (timeline) {
+          timeline.toggleAttribute('data-filtered', name !== undefined && shown.length > 0);
+          for (const block of timeline.querySelectorAll('.timeline-block')) {
+            const taskName = timelineTasks.get(block.dataset.recordId);
+            block.setAttribute('aria-pressed', Array.isArray(name) ? name.includes(taskName) : name === taskName);
+          }
+        }
         if (moveFocus) {
           const heading = byId('history-title');
           heading.focus({ preventScroll: true });
@@ -2929,6 +3118,12 @@
         if (!slice) return;
         const filter = sliceFilters[Number(slice.dataset.ringIndex)];
         applyTaskFilter(matches(reportTaskFilter, filter) ? undefined : filter);
+      });
+      if (timeline) timeline.addEventListener('click', (event) => {
+        const block = event.target.closest('.timeline-block');
+        if (!block) return;
+        const name = timelineTasks.get(block.dataset.recordId);
+        applyTaskFilter(reportTaskFilter === name ? undefined : name);
       });
       const breakdown = byId('breakdown');
       breakdown.replaceChildren();
@@ -3077,6 +3272,11 @@
     });
     for (const button of chartButtons) button.addEventListener('click', () => {
       if ((state.settings.reportChart ?? 'bars') === button.dataset.chart) return;
+      if (button.dataset.chart === 'timeline') {
+        const [start, end] = dateRange(reportPeriod, reportOffset);
+        const last = recordsWithin(start, end).reduce((latest, record) => Math.max(latest, record.endAt), 0);
+        timelineOffset = reportOffset === 0 ? 0 : dayOffset(new Date(last || end.getTime() - 1));
+      }
       state.settings.reportChart = button.dataset.chart;
       saveState();
       renderReport();
@@ -3090,15 +3290,18 @@
       const cell = event.target.closest('.calendar-day');
       if (!cell || cell.disabled || cell.dataset.selected === 'true') return;
       const day = new Date(Number(cell.dataset.day));
-      const today = new Date();
-      const asUTC = (date) => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate());
       reportPeriod = 'day';
-      reportOffset = Math.round((asUTC(day) - asUTC(today)) / 86_400_000);
+      reportOffset = dayOffset(day);
       renderReport();
       byId('chart').querySelector('.calendar-day[data-selected="true"]')?.focus({ preventScroll: true });
     });
-    byId('previous-period').addEventListener('click', () => { reportOffset -= 1; renderReport(); });
-    byId('next-period').addEventListener('click', () => { reportOffset = Math.min(0, reportOffset + 1); renderReport(); });
+    function moveReportDate(delta) {
+      if (state.settings.reportChart === 'timeline') timelineOffset = Math.min(0, timelineOffset + delta);
+      else reportOffset = Math.min(0, reportOffset + delta);
+      renderReport();
+    }
+    byId('previous-period').addEventListener('click', () => moveReportDate(-1));
+    byId('next-period').addEventListener('click', () => moveReportDate(1));
     for (const id of ['first-task', 'add-task']) byId(id).addEventListener('click', () => openTaskEditor());
     byId('add-folder').addEventListener('click', () => openFolderEditor());
     byId('tasks').addEventListener('click', (event) => {
