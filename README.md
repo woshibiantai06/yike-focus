@@ -23,7 +23,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 点倒计时或休息的数字可修改总时长，已计时间保留。计时中可切换任务，整轮时长计入完成或提前结束时选中的任务。
 - 在设置中选择倒计时结束提示。轻提示可接着正向计时或自动开始休息。持续响铃时，在闹钟上选择继续专注或开始休息。延长的专注与原倒计时合计为一条记录。
 - 报告可在柱状图、任务圆环、专注日历和每日时间轴间切换。时间轴按实际时段排布专注，暂停留白，跨午夜分到两天，旧记录标为估算。点日历日期可查看当天记录。
-- 在「设置 → 外观主题」或报告色点选择全局配色。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
+- 在任务列表下方的「外观主题」选择全局配色。手机上从左侧导航打开任务栏。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
 - 点计时页上的任务名可以快速换任务。结束后可以核对这一轮的任务与时长，也可以补记、纠正任务。点圆环扇区或标注可以筛选专注记录。
 - 在「我的任务」点文件夹图标创建分类。文件夹左侧箭头可折叠，右侧加号可在里面建任务。拖动六点把手可以排序，或把任务拖进和拖出文件夹。
 - 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，计时和任务名会显示在通知栏，可以在通知里暂停和继续。「设置 → 在其他应用上显示悬浮计时」可以开启可拖动的计时窗。持续闹钟最多响铃、振动 3 分钟。
@@ -44,7 +44,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Tap a countdown or break timer to change its total duration and keep the time already elapsed. You can switch tasks during a session. The task selected when the session ends gets the full session time.
 - Choose a focus countdown alert in Settings. A soft chime can keep counting up or start a break automatically. A ringing alarm lets you choose what happens next. Overtime and the planned focus time are logged together.
 - Switch between bars, a task donut, a focus calendar, and a daily timeline in Reports. The timeline shows focus blocks by time of day, leaves gaps for pauses, splits sessions at midnight, and labels estimates for older sessions. Tap a calendar date to see its sessions.
-- Choose a theme in Settings or from the swatches in Reports. Default follows the timer phase. Twilight, Warm white, Mint, Deep ocean, and Apricot apply across the timer, tasks, and reports.
+- Choose a theme below the task list. On mobile, open Tasks in the left sidebar. Default follows the timer phase. Twilight, Warm white, Mint, Deep ocean, and Apricot apply across the timer, tasks, and reports.
 - Tap the current task to switch tasks, check the task and duration after each session, or correct its task in the history. Tap a donut slice or label to filter the history.
 - Use the folder icon in My tasks to create a folder. Collapse it with the arrow or add a task with its plus button. Drag the dotted handles to reorder folders and tasks, or to move a task into or out of a folder.
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.

@@ -336,6 +336,25 @@
     .task-heading h2 { font-size: 14px; }
     .task-heading-actions { display: flex; gap: 5px; }
     .task-count { font-size: 13px; font-weight: 650; color: var(--muted); margin-left: 6px; }
+    .task-themes { margin-top: 18px; }
+    .task-themes h3 { margin: 0 0 7px; padding-inline: 5px; color: var(--muted); font-size: 12px; font-weight: 750; }
+    .theme-choices {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(100%, 248px); padding: 2px 3px;
+      border: 1px solid var(--outline); border-radius: 999px; background: var(--softer);
+    }
+    .theme-choices button { display: grid; place-items: center; min-height: 38px; padding: 0; border: 0; border-radius: 50%; background: none; }
+    .theme-choices button::before {
+      content: ""; width: 22px; height: 22px; border: 2px solid var(--wash); border-radius: 50%; background: var(--swatch);
+      box-shadow: 0 0 0 1px var(--outline); transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+    }
+    .theme-choices button:hover::before { transform: scale(1.1); }
+    .theme-choices button[aria-pressed="true"]::before { box-shadow: 0 0 0 1.5px var(--accent); }
+    .theme-choices [data-palette="default"] { --swatch: conic-gradient(#a33948 0 33%, #255c85 0 66%, #286349 0); }
+    .theme-choices [data-palette="plum"] { --swatch: #533663; }
+    .theme-choices [data-palette="paper"] { --swatch: #fbf1e6; }
+    .theme-choices [data-palette="mint"] { --swatch: #a2cdb8; }
+    .theme-choices [data-palette="ocean"] { --swatch: #28445c; }
+    .theme-choices [data-palette="apricot"] { --swatch: #e9b487; }
     .icon-button, .text-button, .soft-button {
       display: inline-flex; justify-content: center; align-items: center; gap: 8px;
       border: 1px solid var(--outline); border-radius: 14px; background: var(--softer);
@@ -650,17 +669,7 @@
     .cycle-count { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .report-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 13px; }
     .periods button, .chart-switch button { min-height: 34px; min-width: 44px; padding: 0 10px; font-size: 13px; }
-    .report-appearance { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px 13px; }
-    .theme-choices { display: inline-flex; align-items: center; gap: 7px; padding: 4px 6px; border: 1px solid var(--outline); border-radius: 999px; }
-    .theme-choices button { width: 25px; height: 25px; padding: 0; border-radius: 50%; border: 3px solid var(--wash); background: var(--swatch); }
-    .theme-choices button[aria-pressed="true"] { box-shadow: 0 0 0 1.5px var(--accent); }
-    .theme-choices [data-palette="default"] { --swatch: conic-gradient(#a33948 0 33%, #255c85 0 66%, #286349 0); }
-    .theme-choices [data-palette="plum"] { --swatch: #533663; }
-    .theme-choices [data-palette="paper"] { --swatch: #fbf1e6; }
-    .theme-choices [data-palette="mint"] { --swatch: #a2cdb8; }
-    .theme-choices [data-palette="ocean"] { --swatch: #28445c; }
-    .theme-choices [data-palette="apricot"] { --swatch: #e9b487; }
-    .range { display: flex; align-items: center; gap: 8px; }
+    .range { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
     .range output { min-width: 126px; text-align: center; font-size: 14px; font-weight: 750; }
     .report-overview { margin: 0 0 13px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .report-overview .overview-card { min-height: 90px; }
@@ -1092,6 +1101,17 @@
           </div>
           <ul class="tasks" id="tasks"></ul>
           <button type="button" class="task-empty" id="first-task"><strong>＋ 添加第一个任务</strong><span>给任务起个名字，写下要做的事。</span></button>
+          <div class="task-themes">
+            <h3 id="themes-heading">外观主题</h3>
+            <div class="theme-choices" role="group" aria-labelledby="themes-heading">
+              <button type="button" data-palette="default" aria-label="默认" title="默认" aria-pressed="true"></button>
+              <button type="button" data-palette="plum" aria-label="夜紫" title="夜紫" aria-pressed="false"></button>
+              <button type="button" data-palette="paper" aria-label="暖白" title="暖白" aria-pressed="false"></button>
+              <button type="button" data-palette="mint" aria-label="薄荷" title="薄荷" aria-pressed="false"></button>
+              <button type="button" data-palette="ocean" aria-label="深海" title="深海" aria-pressed="false"></button>
+              <button type="button" data-palette="apricot" aria-label="杏茶" title="杏茶" aria-pressed="false"></button>
+            </div>
+          </div>
         </section>
         <div class="sidebar-footer" id="storage-status"><span class="storage-dot" aria-hidden="true"></span><span id="storage-label">记录保存在此浏览器</span></div>
       </div>
@@ -1175,20 +1195,10 @@
             <button type="button" data-period="month" aria-pressed="false">月</button>
             <button type="button" data-period="year" aria-pressed="false">年</button>
           </div>
-          <div class="report-appearance">
-            <div class="range">
-              <button type="button" class="icon-button small" id="previous-period" aria-label="上一个统计周期" title="上一期"><i class="ico arrow prev" aria-hidden="true"></i></button>
-              <output id="report-range" aria-live="polite"></output>
-              <button type="button" class="icon-button small" id="next-period" aria-label="下一个统计周期" title="下一期" disabled><i class="ico arrow" aria-hidden="true"></i></button>
-            </div>
-            <div class="theme-choices" role="group" aria-label="外观主题">
-              <button type="button" data-palette="default" aria-label="默认" title="默认" aria-pressed="true"></button>
-              <button type="button" data-palette="plum" aria-label="夜紫" title="夜紫" aria-pressed="false"></button>
-              <button type="button" data-palette="paper" aria-label="暖白" title="暖白" aria-pressed="false"></button>
-              <button type="button" data-palette="mint" aria-label="薄荷" title="薄荷" aria-pressed="false"></button>
-              <button type="button" data-palette="ocean" aria-label="深海" title="深海" aria-pressed="false"></button>
-              <button type="button" data-palette="apricot" aria-label="杏茶" title="杏茶" aria-pressed="false"></button>
-            </div>
+          <div class="range">
+            <button type="button" class="icon-button small" id="previous-period" aria-label="上一个统计周期" title="上一期"><i class="ico arrow prev" aria-hidden="true"></i></button>
+            <output id="report-range" aria-live="polite"></output>
+            <button type="button" class="icon-button small" id="next-period" aria-label="下一个统计周期" title="下一期" disabled><i class="ico arrow" aria-hidden="true"></i></button>
           </div>
         </div>
         <div class="overview report-overview">
