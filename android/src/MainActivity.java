@@ -5,6 +5,7 @@ import android.Manifest;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
@@ -22,9 +23,12 @@ import android.webkit.WebViewClient;
 import android.widget.TextView;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -32,10 +36,17 @@ public final class MainActivity extends Activity {
     private static final String APP_ORIGIN = "https://appassets.androidplatform.net/yike/";
     private WebView webView;
     private static final int NOTIFICATION_PERMISSION = 20;
+    private static final int CREATE_BACKUP = 31;
+    private static final int OPEN_BACKUP = 32;
+    private String pendingBackupName;
+    private boolean backupInProgress;
+    private boolean pageReady;
+    private String pendingBackupReply;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (savedInstanceState != null) pendingBackupName = savedInstanceState.getString("pending-backup");
         try {
             String page = readPage();
             webView = new WebView(this);
@@ -63,6 +74,22 @@ public final class MainActivity extends Activity {
     }
 
     private final class TimerBridge {
+        @JavascriptInterface
+        public void exportBackup(String json, String name, boolean share) {
+            runOnUiThread(() -> prepareBackup(json, name, share));
+        }
+
+        @JavascriptInterface
+        public void chooseBackup() {
+            runOnUiThread(() -> {
+                if (backupInProgress) return;
+                backupInProgress = true;
+                Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                launchBackupPicker(picker, OPEN_BACKUP);
+            });
+        }
+
         @JavascriptInterface
         public boolean isAppVisible() {
             return TimerAlerts.isAppVisible();
@@ -149,11 +176,134 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private static final class OfflineClient extends WebViewClient {
+    private final class OfflineClient extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
             return true;
         }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            pageReady = true;
+            if (pendingBackupReply != null) {
+                view.evaluateJavascript(pendingBackupReply, null);
+                pendingBackupReply = null;
+            }
+        }
+    }
+
+    private void prepareBackup(String json, String name, boolean share) {
+        if (backupInProgress) return;
+        backupInProgress = true;
+        new Thread(() -> {
+            try {
+                byte[] bytes = json.getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > BackupProvider.MAX_BYTES) {
+                    replyBackup("large", null);
+                    return;
+                }
+                File file = BackupProvider.file(this, name);
+                File directory = file.getParentFile();
+                if (!directory.isDirectory() && !directory.mkdirs()) throw new IOException("Backup folder unavailable");
+                File[] files = directory.listFiles();
+                if (files != null) {
+                    long cutoff = System.currentTimeMillis() - 2 * 24 * 60 * 60 * 1000L;
+                    for (File old : files) if (old.lastModified() < cutoff) old.delete();
+                }
+                Files.write(file.toPath(), bytes);
+                runOnUiThread(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    if (share) {
+                        Uri uri = BackupProvider.uri(this, file);
+                        Intent send = new Intent(Intent.ACTION_SEND).setType("application/octet-stream")
+                            .putExtra(Intent.EXTRA_STREAM, uri)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        send.setClipData(ClipData.newRawUri(file.getName(), uri));
+                        try {
+                            startActivity(Intent.createChooser(send, null));
+                            backupInProgress = false;
+                        } catch (ActivityNotFoundException error) {
+                            replyBackup("error", null);
+                        }
+                    } else {
+                        pendingBackupName = name;
+                        Intent picker = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE).setType(BackupProvider.TYPE)
+                            .putExtra(Intent.EXTRA_TITLE, name);
+                        launchBackupPicker(picker, CREATE_BACKUP);
+                    }
+                });
+            } catch (IOException | IllegalArgumentException error) {
+                replyBackup("error", null);
+            }
+        }, "yike-export-backup").start();
+    }
+
+    private void launchBackupPicker(Intent picker, int request) {
+        try {
+            startActivityForResult(picker, request);
+        } catch (ActivityNotFoundException error) {
+            pendingBackupName = null;
+            replyBackup("error", null);
+        }
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putString("pending-backup", pendingBackupName);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != CREATE_BACKUP && requestCode != OPEN_BACKUP) return;
+        String name = pendingBackupName;
+        pendingBackupName = null;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) {
+            backupInProgress = false;
+            return;
+        }
+        backupInProgress = true;
+        Uri uri = data.getData();
+        new Thread(() -> {
+            try {
+                if (requestCode == CREATE_BACKUP) {
+                    try (OutputStream out = getContentResolver().openOutputStream(uri, "wt")) {
+                        if (out == null) throw new IOException("No output stream");
+                        Files.copy(BackupProvider.file(this, name).toPath(), out);
+                    }
+                    replyBackup("saved", null);
+                } else {
+                    try (InputStream in = getContentResolver().openInputStream(uri)) {
+                        if (in == null) throw new IOException("No input stream");
+                        ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+                        byte[] block = new byte[8192];
+                        for (int read; (read = in.read(block)) != -1;) {
+                            if (buffer.size() + read > BackupProvider.MAX_BYTES) {
+                                replyBackup("large", null);
+                                return;
+                            }
+                            buffer.write(block, 0, read);
+                        }
+                        replyBackup("import", new String(buffer.toByteArray(), StandardCharsets.UTF_8));
+                    }
+                }
+            } catch (IOException | IllegalArgumentException | SecurityException error) {
+                replyBackup("error", null);
+            }
+        }, "yike-backup-document").start();
+    }
+
+    private void replyBackup(String operation, String text) {
+        runOnUiThread(() -> {
+            backupInProgress = false;
+            if (webView == null || isDestroyed()) return;
+            String reply = "typeof onNativeBackup === 'function' && onNativeBackup("
+                + JSONObject.quote(operation) + "," + (text == null ? "null" : JSONObject.quote(text)) + ")";
+            if (pageReady) webView.evaluateJavascript(reply, null);
+            else pendingBackupReply = reply;
+        });
     }
 
     private String readPage() throws IOException {

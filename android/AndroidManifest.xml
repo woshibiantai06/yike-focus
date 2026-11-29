@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="app.yike.focus.preview"
-    android:versionCode="17"
-    android:versionName="0.7.0">
+    android:versionCode="18"
+    android:versionName="0.7.1">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -29,6 +29,8 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <provider android:name="app.yike.focus.BackupProvider" android:authorities="app.yike.focus.preview.backups"
+            android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name="app.yike.focus.TimerReceiver" android:exported="false" />
         <service
             android:name="app.yike.focus.BreakAlarmService"

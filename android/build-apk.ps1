@@ -81,6 +81,7 @@ if ($PublicBeta) {
     [xml]$manifestXml = Get-Content -LiteralPath $manifest -Raw
     $manifestXml.manifest.SetAttribute('package', 'io.github.woshibiantai06.yikefocus')
     $manifestXml.manifest.application.GetAttributeNode('debuggable', 'http://schemas.android.com/apk/res/android').Value = 'false'
+    $manifestXml.manifest.application.provider.GetAttributeNode('authorities', 'http://schemas.android.com/apk/res/android').Value = 'io.github.woshibiantai06.yikefocus.backups'
     $manifest = Join-Path $build 'AndroidManifest.xml'
     $manifestXml.Save($manifest)
 }

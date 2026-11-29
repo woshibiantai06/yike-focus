@@ -640,6 +640,10 @@
     .report-card { margin-bottom: 13px; padding: 18px 20px; min-width: 0; }
     .report-card:has(> .chart[data-type="ring"]) { border-color: transparent; }
     .report-card h2 { font-size: 16px; margin-bottom: 7px; }
+    #open-backup { margin-bottom: 12px; }
+    .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+    .backup-actions button { flex: 1 0 auto; }
+    #backup-result { margin-top: 13px; }
     .report-subtitle, .empty { color: var(--muted); font-size: 13px; line-height: 1.65; }
     .chart { margin-top: 13px; overflow: clip; }
     .chart-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; }
@@ -1198,6 +1202,7 @@
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form">
       <div class="dialog-header"><h2 id="settings-title">计时设置</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+      <button type="button" class="text-button" id="open-backup">备份与迁移</button>
       <p class="report-subtitle">每个阶段的时长（分钟）</p>
       <div class="settings-fields" id="settings-fields">
         <label class="field">专注 <input type="number" id="focus-minutes" min="1" max="120" step="1" required></label>
@@ -1218,6 +1223,17 @@
       <p class="report-subtitle" id="settings-note">每完成 4 个番茄，下一阶段切换为长休息。时长修改从下一轮开始生效。</p>
       <div class="dialog-actions"><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">保存设置</button></div>
     </form>
+  </dialog>
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <div class="dialog-header"><h2 id="backup-title">备份与迁移</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+    <p class="report-subtitle">把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。</p>
+    <div class="backup-actions">
+      <button type="button" class="primary" id="export-backup">导出备份</button>
+      <button type="button" class="soft-button" id="import-backup">导入并合并</button>
+      <button type="button" class="soft-button" id="share-backup" hidden>分享备份</button>
+    </div>
+    <input type="file" id="backup-file" accept=".json,application/json" hidden>
+    <p id="backup-result" class="report-subtitle" role="status" hidden></p>
   </dialog>
   <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-detail">
     <div class="dialog-header"><h2 id="confirm-title">重置当前计时？</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
@@ -1267,6 +1283,8 @@
     const byId = (id) => document.getElementById(id);
     const STORAGE_KEY = 'yike-focus-v2';
     const LEGACY_STORAGE_KEY = 'yike-focus-v1';
+    const BACKUP_FORMAT = 'yike-focus-backup';
+    const BACKUP_LIMIT = 8 * 1024 * 1024;
     const MINUTE = 60_000;
     const CYCLE_SIZE = 4;
     const HOLD_TIME = 800;
@@ -1308,6 +1326,8 @@
       '计时设置': 'Timer settings', '每个阶段的时长（分钟）': 'Duration in minutes',
       '计时和开机动画声音': 'Timer and startup sounds', '按钮轻触音': 'Button sounds', '有声播放': 'Play with sound',
       '在其他应用上显示悬浮计时': 'Floating timer over other apps',
+      '备份与迁移': 'Backup and transfer', '导出备份': 'Export backup', '导入并合并': 'Import and merge', '分享备份': 'Share backup',
+      '把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。': 'Save tasks, notes, folders, and focus sessions in one file. Select it on another device to merge your data.',
       '保存设置': 'Save settings', '继续本轮': 'Keep session'
     };
     const localizedNodes = [];
@@ -1424,9 +1444,10 @@
       return { version: 2, settings: { ...defaultSettings }, tasks: [], folders: [], taskOrder: [], records: [], selectedId: null, cycle: 0, timer: idleTimer('focus', defaultSettings) };
     }
 
-    function saveState() {
+    function saveState(nextState = state) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+        state = nextState;
         canSave = true;
       } catch {
         canSave = false;
@@ -1438,6 +1459,116 @@
         : tr('暂时无法保存记录，请保持页面开启', 'Unable to save. Keep this page open.');
       syncNativeTimer();
       syncBackgroundSound();
+      return canSave;
+    }
+
+    function setBackupResult(message) {
+      const result = byId('backup-result');
+      result.textContent = message;
+      result.hidden = !message;
+      if (message && !byId('backup-dialog').open) showToast(message);
+    }
+
+    function backupData(state) {
+      const { tasks, folders, taskOrder, records } = state;
+      return { tasks, folders, taskOrder, records };
+    }
+
+    function backupExport(share = false) {
+      const date = new Date();
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * MINUTE);
+      const stamp = local.toISOString().slice(0, 23).replace('T', '_').replace(/[:.]/g, '-');
+      const name = `Yike-Focus-${stamp}.yike.json`;
+      const json = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: date.toISOString(), data: backupData(state) });
+      const file = new Blob([json], { type: 'application/json' });
+      if (file.size > BACKUP_LIMIT) {
+        onNativeBackup('large');
+        return;
+      }
+      if (nativeTimer?.exportBackup) {
+        nativeTimer.exportBackup(json, name, share);
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const download = element('a');
+      download.href = url;
+      download.download = name;
+      document.body.append(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setBackupResult(tr('备份已发送到浏览器的下载列表。', 'Backup sent to your browser downloads.'));
+    }
+
+    function parseBackup(text) {
+      const file = JSON.parse(text.replace(/^\uFEFF/, ''));
+      if (file?.format !== BACKUP_FORMAT) throw new Error('format');
+      if (file.version !== 1) throw new Error('version');
+      const { tasks, folders, taskOrder, records } = file.data ?? {};
+      const validId = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,120}$/.test(id);
+      const optionalText = (x) => x == null || typeof x === 'string';
+      const validTime = (time) => Number.isFinite(time) && time > 0 && time < 8.64e15;
+      if (![tasks, folders, taskOrder, records].every(Array.isArray)
+        || !tasks.every((item) => validId(item?.id) && typeof item.name === 'string' && item.name.trim()
+          && optionalText(item.note) && (item.folderId == null || validId(item.folderId)))
+        || !folders.every((item) => validId(item?.id) && typeof item.name === 'string' && item.name.trim())
+        || !taskOrder.every(validId)
+        || !records.every((item) => validId(item?.id) && validTime(item.endAt) && Number.isFinite(item.duration)
+          && item.duration > 0 && item.duration <= item.endAt && (item.taskId == null || validId(item.taskId))
+          && optionalText(item.taskName) && optionalText(item.reportTaskName)
+          && (item.focusSpans === undefined || (Array.isArray(item.focusSpans) && item.focusSpans.every((span) =>
+            validTime(span?.startAt) && validTime(span.endAt) && span.endAt > span.startAt && span.endAt <= item.endAt))))) {
+        throw new Error('format');
+      }
+      return { tasks, folders, taskOrder, records };
+    }
+
+    function backupImport(text) {
+      let incoming;
+      try { incoming = parseBackup(text); }
+      catch (error) {
+        setBackupResult(error.message === 'version'
+          ? tr('这份备份需要更新版的一刻。', 'This backup needs a newer version of Yike.')
+          : tr('文件损坏或格式不对，请选择一刻导出的备份。', 'This file is damaged or has an invalid format. Choose a Yike backup.'));
+        return;
+      }
+      const merge = (existing, additions) => {
+        const items = new Map(existing.map((item) => [item.id, item]));
+        for (const item of additions) if (!items.has(item.id)) items.set(item.id, item);
+        return [...items.values()];
+      };
+      const tasks = merge(state.tasks, incoming.tasks);
+      const folders = merge(state.folders, incoming.folders);
+      const records = merge(state.records, incoming.records);
+      const addedTasks = tasks.length - state.tasks.length;
+      const addedFolders = folders.length - state.folders.length;
+      const addedRecords = records.length - state.records.length;
+      if (!addedTasks && !addedFolders && !addedRecords) {
+        setBackupResult(tr('这份备份没有新增内容。', 'This backup has no new items.'));
+        return;
+      }
+      const ids = new Set([...tasks, ...folders].map(({ id }) => id));
+      const taskOrder = [...new Set([...state.taskOrder, ...incoming.taskOrder, ...ids])].filter((id) => ids.has(id));
+      records.sort((a, b) => a.endAt - b.endAt);
+      if (!saveState({ ...state, tasks, folders, records, taskOrder })) {
+        setBackupResult(tr('本机无法保存新记录，导入未完成。', 'Import did not finish because this device could not save the new data.'));
+        return;
+      }
+      renderTasks();
+      renderTimer();
+      renderToday();
+      if (view === 'report') renderReport();
+      setBackupResult(tr(
+        `已合并 ${addedTasks} 项任务、${addedFolders} 个文件夹、${addedRecords} 条专注记录。`,
+        `Merged ${countLabel(addedTasks, 'task')}, ${countLabel(addedFolders, 'folder')}, and ${countLabel(addedRecords, 'focus session')}.`
+      ));
+    }
+
+    function onNativeBackup(event, text) {
+      if (event === 'import') backupImport(text);
+      if (event === 'saved') setBackupResult(tr('备份已保存。', 'Backup saved.'));
+      if (event === 'large') setBackupResult(tr('这份备份太大，无法读取或导出。', 'This backup is too large to read or export.'));
+      if (event === 'error') setBackupResult(tr('文件操作没完成，请重试。', 'The file operation did not finish. Try again.'));
     }
 
     function syncNativeTimer() {
@@ -3494,6 +3625,29 @@
       updateFloatingSetting();
       byId('language').value = tr('zh', 'en');
       byId('settings-dialog').showModal();
+    });
+    byId('open-backup').addEventListener('click', () => {
+      byId('share-backup').hidden = !nativeTimer?.exportBackup;
+      setBackupResult('');
+      byId('backup-dialog').showModal();
+    });
+    byId('export-backup').addEventListener('click', () => backupExport());
+    byId('share-backup').addEventListener('click', () => backupExport(true));
+    byId('import-backup').addEventListener('click', () => {
+      if (nativeTimer?.chooseBackup) nativeTimer.chooseBackup();
+      else byId('backup-file').click();
+    });
+    byId('backup-file').addEventListener('change', async (event) => {
+      const input = event.currentTarget;
+      const file = input.files[0];
+      input.value = '';
+      if (!file) return;
+      if (file.size > BACKUP_LIMIT) {
+        onNativeBackup('large');
+        return;
+      }
+      try { backupImport(await file.text()); }
+      catch { onNativeBackup('error'); }
     });
     byId('focus-alert').addEventListener('change', (event) => {
       byId('focus-after-field').hidden = event.currentTarget.value !== 'chime';
