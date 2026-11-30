@@ -30,6 +30,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，通知栏会用大字显示计时，点通知可回到一刻操作。持续闹钟最多响铃、振动 3 分钟。
 - 任务、设置和历史存储在使用它的浏览器或手机里。卸载安卓 App 或清除浏览器数据会丢失本地记录。电脑和手机各自保存。
 - **设置 → 备份与迁移**可以导出任务、备注、文件夹和专注记录。在另一台设备点「导入并合并」并选中备份文件。重复导入会保留本机已有项。安卓版也可以直接分享备份文件。
+- **蓝牙同步**为试用功能。先在系统中配对 Android 和电脑。手机在「备份与迁移」里选择「授权电脑同步」，并保持一刻开启。然后在使用 Chrome 的电脑上点「蓝牙同步」，按浏览器提示选择手机。两边会互相补上新增记录。
 - 这是公开测试版。锁屏和后台提示音受系统限制。旧的个人预览包和公开包可同时安装，且分别保存记录。
 
 ## Getting started
@@ -51,6 +52,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Use the folder icon in My tasks to create a folder. Collapse it with the arrow or add a task with its plus button. Drag the dotted handles to reorder folders and tasks, or to move a task into or out of a folder.
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.
 - Use **Settings → Backup and transfer** to export tasks, notes, folders, and focus sessions. Choose **Import and merge** on another device. Existing items are preserved, so importing twice does not duplicate them. Android can also share the backup file.
+- To try Bluetooth sync, pair Android and the computer in system settings. In **Backup and transfer** on Android, allow the paired computer and keep Yike open. Click **Bluetooth sync** in desktop Chrome and select the phone if prompted. Each device receives items it is missing.
 - Tap to pause or hold to end a focus session or break. Pausing reveals Resume and End. Early finishes log the time spent. Use Add task on the timer or in Reports to tag a session afterward.
 - In count-up mode you can take a break and resume the same focus session afterward. On Android, allow notifications to see the large timer in the notification shade. Tap the notification to return to Yike. Ringing alarms sound and vibrate for up to three minutes.
 - This is a public beta. Lock-screen and background alerts depend on device settings. The previous personal preview and public beta can be installed side by side and have separate data.

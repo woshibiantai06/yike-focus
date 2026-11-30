@@ -28,12 +28,19 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.BooleanSupplier;
 import org.json.JSONException;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 
 public final class MainActivity extends Activity {
     private static final String APP_ORIGIN = "https://appassets.androidplatform.net/yike/";
     private WebView webView;
+    private BluetoothBackup bluetooth;
     private static final int NOTIFICATION_PERMISSION = 20;
     private static final int CREATE_BACKUP = 31;
     private static final int OPEN_BACKUP = 32;
@@ -48,6 +55,7 @@ public final class MainActivity extends Activity {
         if (savedInstanceState != null) pendingBackupName = savedInstanceState.getString("pending-backup");
         try {
             String page = readPage();
+            bluetooth = new BluetoothBackup(this);
             webView = new WebView(this);
             webView.setBackgroundColor(Color.rgb(163, 57, 72));
             WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
@@ -87,6 +95,16 @@ public final class MainActivity extends Activity {
                     .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                 launchBackupPicker(picker, OPEN_BACKUP);
             });
+        }
+
+        @JavascriptInterface
+        public void chooseBluetoothPeer(boolean english) {
+            runOnUiThread(() -> bluetooth.choosePeer(english));
+        }
+
+        @JavascriptInterface
+        public String bluetoothPeer() {
+            return bluetooth.peer();
         }
 
         @JavascriptInterface
@@ -154,6 +172,9 @@ public final class MainActivity extends Activity {
         if (requestCode == NOTIFICATION_PERMISSION && webView != null) {
             webView.evaluateJavascript("typeof syncNativeTimer === 'function' && syncNativeTimer()", null);
         }
+        if (requestCode == BluetoothBackup.PERMISSION && bluetooth != null) {
+            bluetooth.onPermissionResult(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED);
+        }
     }
 
     private final class OfflineClient extends WebViewClient {
@@ -169,6 +190,7 @@ public final class MainActivity extends Activity {
                 view.evaluateJavascript(pendingBackupReply, null);
                 pendingBackupReply = null;
             }
+            if (TimerAlerts.isAppVisible() && bluetooth != null) bluetooth.start();
         }
     }
 
@@ -286,6 +308,40 @@ public final class MainActivity extends Activity {
         });
     }
 
+    void bluetoothStatus(String operation, String peer) {
+        if (pageReady && webView != null && !isDestroyed()) {
+            webView.evaluateJavascript("typeof updateBluetoothNote === 'function' && updateBluetoothNote("
+                + JSONObject.quote(operation) + "," + JSONObject.quote(peer) + ")", null);
+        }
+    }
+
+    String exchangeBluetoothBackup(String text, BooleanSupplier stopped) {
+        CompletableFuture<String> reply = new CompletableFuture<>();
+        runOnUiThread(() -> {
+            if (stopped.getAsBoolean() || !pageReady || webView == null || !TimerAlerts.isAppVisible()) {
+                reply.complete("");
+                return;
+            }
+            webView.evaluateJavascript("typeof onNativeBluetoothSync === 'function' && onNativeBluetoothSync("
+                + JSONObject.quote(text) + ")", encoded -> {
+                    try {
+                        Object result = new JSONTokener(encoded == null ? "null" : encoded).nextValue();
+                        reply.complete(result instanceof String ? (String) result : "");
+                    } catch (JSONException invalid) {
+                        reply.complete("");
+                    }
+                });
+        });
+        try {
+            return reply.get(18, TimeUnit.SECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            return "";
+        } catch (ExecutionException | TimeoutException unavailable) {
+            return "";
+        }
+    }
+
     private String readPage() throws IOException {
         try (InputStream page = getAssets().open("index.html");
              ByteArrayOutputStream contents = new ByteArrayOutputStream()) {
@@ -300,6 +356,7 @@ public final class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        if (bluetooth != null) bluetooth.stop();
         if (webView != null) webView.onPause();
         TimerAlerts.setAppVisible(false);
         super.onPause();
@@ -313,6 +370,7 @@ public final class MainActivity extends Activity {
             webView.onResume();
             webView.evaluateJavascript("typeof refresh === 'function' && refresh()", null);
         }
+        if (pageReady && bluetooth != null) bluetooth.start();
     }
 
     @Override

@@ -679,6 +679,8 @@
     #open-backup { margin-bottom: 12px; }
     .backup-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
     .backup-actions button { flex: 1 0 auto; }
+    .nearby-sync { margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--outline); }
+    .nearby-sync .report-subtitle { margin-top: 8px; }
     #backup-result { margin-top: 13px; }
     .report-subtitle, .empty { color: var(--muted); font-size: 13px; line-height: 1.65; }
     .chart { margin-top: 13px; overflow: clip; }
@@ -1315,9 +1317,13 @@
   </dialog>
   <dialog id="backup-dialog" aria-labelledby="backup-title">
     <div class="dialog-header"><h2 id="backup-title">备份与迁移</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+    <div class="nearby-sync" id="nearby-sync" hidden>
+      <button type="button" class="primary" id="sync-bluetooth">蓝牙同步</button>
+      <p class="report-subtitle" id="nearby-sync-note" role="status"></p>
+    </div>
     <p class="report-subtitle">把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。</p>
     <div class="backup-actions">
-      <button type="button" class="primary" id="export-backup">导出备份</button>
+      <button type="button" class="soft-button" id="export-backup">导出备份</button>
       <button type="button" class="soft-button" id="import-backup">导入并合并</button>
       <button type="button" class="soft-button" id="share-backup" hidden>分享备份</button>
     </div>
@@ -1374,6 +1380,8 @@
     const LEGACY_STORAGE_KEY = 'yike-focus-v1';
     const BACKUP_FORMAT = 'yike-focus-backup';
     const BACKUP_LIMIT = 8 * 1024 * 1024;
+    const SYNC_SERVICE = 'e1f2681c-bbe8-4819-882b-840940451fe0';
+    const SYNC_MAGIC = 0x59494b31;
     const MINUTE = 60_000;
     const CYCLE_SIZE = 4;
     const HOLD_TIME = 800;
@@ -1417,6 +1425,7 @@
       '计时设置': 'Timer settings', '每个阶段的时长（分钟）': 'Duration in minutes',
       '计时和开机动画声音': 'Timer and startup sounds', '按钮轻触音': 'Button sounds', '有声播放': 'Play with sound',
       '备份与迁移': 'Backup and transfer', '导出备份': 'Export backup', '导入并合并': 'Import and merge', '分享备份': 'Share backup',
+      '蓝牙同步': 'Bluetooth sync',
       '把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。': 'Save tasks, notes, folders, and focus sessions in one file. Select it on another device to merge your data.',
       '保存设置': 'Save settings', '继续本轮': 'Keep session'
     };
@@ -1565,12 +1574,16 @@
       return { tasks, folders, taskOrder, records };
     }
 
+    function backupJSON(date = new Date()) {
+      return JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: date.toISOString(), data: backupData(state) });
+    }
+
     function backupExport(share = false) {
       const date = new Date();
       const local = new Date(date.getTime() - date.getTimezoneOffset() * MINUTE);
       const stamp = local.toISOString().slice(0, 23).replace('T', '_').replace(/[:.]/g, '-');
       const name = `Yike-Focus-${stamp}.yike.json`;
-      const json = JSON.stringify({ format: BACKUP_FORMAT, version: 1, exportedAt: date.toISOString(), data: backupData(state) });
+      const json = backupJSON(date);
       const file = new Blob([json], { type: 'application/json' });
       if (file.size > BACKUP_LIMIT) {
         onNativeBackup('large');
@@ -1614,14 +1627,14 @@
       return { tasks, folders, taskOrder, records };
     }
 
-    function backupImport(text) {
+    function backupImport(text, nearby = false) {
       let incoming;
       try { incoming = parseBackup(text); }
       catch (error) {
-        setBackupResult(error.message === 'version'
+        setBackupResult(nearby ? tr('另一台设备发来的记录无法读取。', 'Unable to read the records from the other device.') : error.message === 'version'
           ? tr('这份备份需要更新版的一刻。', 'This backup needs a newer version of Yike.')
           : tr('文件损坏或格式不对，请选择一刻导出的备份。', 'This file is damaged or has an invalid format. Choose a Yike backup.'));
-        return;
+        return false;
       }
       const merge = (existing, additions) => {
         const items = new Map(existing.map((item) => [item.id, item]));
@@ -1635,15 +1648,16 @@
       const addedFolders = folders.length - state.folders.length;
       const addedRecords = records.length - state.records.length;
       if (!addedTasks && !addedFolders && !addedRecords) {
-        setBackupResult(tr('这份备份没有新增内容。', 'This backup has no new items.'));
-        return;
+        setBackupResult(nearby ? tr('同步完成，本机已包含这些记录。', 'Synced. This device already has these items.')
+          : tr('这份备份没有新增内容。', 'This backup has no new items.'));
+        return true;
       }
       const ids = new Set([...tasks, ...folders].map(({ id }) => id));
       const taskOrder = [...new Set([...state.taskOrder, ...incoming.taskOrder, ...ids])].filter((id) => ids.has(id));
       records.sort((a, b) => a.endAt - b.endAt);
       if (!saveState({ ...state, tasks, folders, records, taskOrder })) {
         setBackupResult(tr('本机无法保存新记录，导入未完成。', 'Import did not finish because this device could not save the new data.'));
-        return;
+        return false;
       }
       renderTasks();
       renderTimer();
@@ -1653,6 +1667,105 @@
         `已合并 ${addedTasks} 项任务、${addedFolders} 个文件夹、${addedRecords} 条专注记录。`,
         `Merged ${countLabel(addedTasks, 'task')}, ${countLabel(addedFolders, 'folder')}, and ${countLabel(addedRecords, 'focus session')}.`
       ));
+      return true;
+    }
+
+    function onNativeBluetoothSync(text) {
+      const snapshot = backupJSON();
+      if (new TextEncoder().encode(snapshot).length > BACKUP_LIMIT || !backupImport(text, true)) return '';
+      return snapshot;
+    }
+
+    function updateBluetoothNote(status, peer = '') {
+      const note = {
+        desktop: tr('先配对。手机在一刻里授权这台电脑，之后可在这里一次同步。', 'Pair first, then allow this computer in Yike on your phone. Use this button to sync.'),
+        phone: tr('先在系统里配对电脑，再选择允许同步的电脑。', 'Pair your computer in system settings, then choose it to allow syncing.'),
+        ready: tr(`已授权「${peer}」。手机保持一刻打开，在电脑点击「蓝牙同步」。`, `“${peer}” is allowed. Keep Yike open here and press Bluetooth sync on the computer.`),
+        unavailable: tr('蓝牙暂时不可用。检查蓝牙是否已打开，再试一次。', 'Bluetooth is unavailable. Check it is on and try again.'),
+        permission: tr('请允许一刻访问附近的设备。', 'Allow Yike to access nearby devices.'),
+        noPeer: tr('还没有已配对的设备。请先在系统蓝牙设置里配对电脑。', 'Pair your computer in system Bluetooth settings first.')
+      }[status];
+      if (note) byId('nearby-sync-note').textContent = note;
+    }
+
+    async function readBluetoothBackup(reader) {
+      const header = new Uint8Array(8);
+      let buffer = header;
+      let filled = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) throw new Error('Disconnected');
+        let offset = 0;
+        while (offset < value.length) {
+          const size = Math.min(buffer.length - filled, value.length - offset);
+          buffer.set(value.subarray(offset, offset + size), filled);
+          offset += size;
+          filled += size;
+          if (filled !== buffer.length) continue;
+          if (buffer !== header) return new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+          const frame = new DataView(header.buffer);
+          const length = frame.getUint32(4);
+          if (frame.getUint32(0) !== SYNC_MAGIC || !length || length > BACKUP_LIMIT) throw new Error('Invalid response');
+          buffer = new Uint8Array(length);
+          filled = 0;
+        }
+      }
+    }
+
+    async function syncBluetooth() {
+      if (nativeTimer?.chooseBluetoothPeer) {
+        nativeTimer.chooseBluetoothPeer(english);
+        return;
+      }
+      const button = byId('sync-bluetooth');
+      button.disabled = true;
+      let port;
+      let reader;
+      let writer;
+      let timeout;
+      let opened = false;
+      try {
+        const bytes = new TextEncoder().encode(backupJSON());
+        if (bytes.length > BACKUP_LIMIT) {
+          setBackupResult(tr('记录太多，无法通过蓝牙同步。', 'The backup is too large for Bluetooth sync.'));
+          return;
+        }
+        setBackupResult(tr('正在连接手机…', 'Connecting to your phone…'));
+        const known = (await navigator.serial.getPorts()).filter((entry) => entry.getInfo().bluetoothServiceClassId === SYNC_SERVICE);
+        port = known.length === 1 ? known[0] : await navigator.serial.requestPort({
+          filters: [{ bluetoothServiceClassId: SYNC_SERVICE }], allowedBluetoothServiceClassIds: [SYNC_SERVICE]
+        });
+        await port.open({ baudRate: 115200, bufferSize: 8192 });
+        opened = true;
+        writer = port.writable.getWriter();
+        reader = port.readable.getReader();
+        timeout = setTimeout(() => {
+          reader.cancel().catch(() => {});
+          writer.abort().catch(() => {});
+        }, 90_000);
+        setBackupResult(tr('正在交换记录…', 'Exchanging records…'));
+        const header = new DataView(new ArrayBuffer(8));
+        header.setUint32(0, SYNC_MAGIC);
+        header.setUint32(4, bytes.length);
+        await writer.write(new Uint8Array(header.buffer));
+        await writer.write(bytes);
+        if (backupImport(await readBluetoothBackup(reader), true)) {
+          await writer.write(new Uint8Array(header.buffer, 0, 4));
+        }
+      } catch (error) {
+        setBackupResult(error.name === 'NotFoundError' && !port
+          ? tr('请选择已配对的手机。', 'Select your paired phone.')
+          : tr('同步未完成。保持手机上的一刻打开，确认已授权这台电脑后重试。', 'Sync did not finish. Keep Yike open on your phone, check that this computer is allowed, and try again.'));
+      } finally {
+        clearTimeout(timeout);
+        if (reader) {
+          await reader.cancel().catch(() => {});
+          reader.releaseLock();
+        }
+        writer?.releaseLock();
+        if (opened) await port.close().catch(() => {});
+        button.disabled = false;
+      }
     }
 
     function onNativeBackup(event, text) {
@@ -3442,7 +3555,7 @@
             block.setAttribute('aria-pressed', Array.isArray(name) ? name.includes(taskName) : name === taskName);
           }
         }
-        if (moveFocus) {
+        if (moveFocus && name !== undefined) {
           const heading = byId('history-title');
           heading.focus({ preventScroll: true });
           heading.scrollIntoView({ behavior: reducedMotion.matches ? 'instant' : 'smooth', block: 'start' });
@@ -3478,7 +3591,10 @@
       }
       breakdown.hidden = records.length === 0;
       byId('breakdown-empty').hidden = records.length > 0;
-      byId('clear-report-filter').onclick = () => applyTaskFilter(undefined);
+      byId('clear-report-filter').onclick = () => {
+        applyTaskFilter(undefined);
+        byId('history-title').focus({ preventScroll: true });
+      };
       applyTaskFilter(reportTaskFilter, false);
     }
 
@@ -3834,9 +3950,14 @@
     });
     byId('open-backup').addEventListener('click', () => {
       byId('share-backup').hidden = !nativeTimer?.exportBackup;
+      byId('nearby-sync').hidden = !(nativeTimer?.chooseBluetoothPeer || (!nativeTimer && navigator.serial));
+      const peer = nativeTimer?.bluetoothPeer?.();
+      byId('sync-bluetooth').textContent = nativeTimer ? tr('授权电脑同步', 'Allow a computer to sync') : tr('蓝牙同步', 'Bluetooth sync');
+      updateBluetoothNote(nativeTimer ? (peer ? 'ready' : 'phone') : 'desktop', peer);
       setBackupResult('');
       byId('backup-dialog').showModal();
     });
+    byId('sync-bluetooth').addEventListener('click', syncBluetooth);
     byId('export-backup').addEventListener('click', () => backupExport());
     byId('share-backup').addEventListener('click', () => backupExport(true));
     byId('import-backup').addEventListener('click', () => {
