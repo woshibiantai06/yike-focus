@@ -21,12 +21,13 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 在**设置 → 语言 / Language**中切换简体中文和英文。
 - 专注默认 25 分钟、短休息 5 分钟，四轮后长休息 15 分钟。正向计时手动完成，休息默认 10 分钟。
 - 点倒计时或休息的数字可修改总时长，已计时间保留。计时中可切换任务，整轮时长计入完成或提前结束时选中的任务。
+- 正向计时忘停时，点数字填入实际专注时长，再点「保存并结束」。已经完成的记录可点「改时长」，或在报告里点击该条记录的时长。
 - 在设置中选择倒计时结束提示。轻提示可接着正向计时或自动开始休息。持续响铃时，在闹钟上选择继续专注或开始休息。延长的专注与原倒计时合计为一条记录。
 - 报告可在柱状图、任务圆环、专注日历和每日时间轴间切换。时间轴按实际时段排布专注，暂停留白，跨午夜分到两天，旧记录标为估算。点日历日期可查看当天记录。
 - 在任务列表下方的「外观主题」选择全局配色。手机上从左侧导航打开任务栏。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
 - 点计时页上的任务名可以快速换任务。结束后可以核对这一轮的任务与时长，也可以补记、纠正任务。点圆环扇区或标注可以筛选专注记录。
 - 在「我的任务」点文件夹图标创建分类。文件夹左侧箭头可折叠，右侧加号可在里面建任务。拖动六点把手可以排序，或把任务拖进和拖出文件夹。
-- 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，计时和任务名会显示在通知栏，可以在通知里暂停和继续。「设置 → 在其他应用上显示悬浮计时」可以开启可拖动的计时窗。持续闹钟最多响铃、振动 3 分钟。
+- 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，可以在通知栏查看计时和任务名，并暂停或继续。持续闹钟最多响铃、振动 3 分钟。
 - 任务、设置和历史存储在使用它的浏览器或手机里。卸载安卓 App 或清除浏览器数据会丢失本地记录。电脑和手机各自保存。
 - **设置 → 备份与迁移**可以导出任务、备注、文件夹和专注记录。在另一台设备点「导入并合并」并选中备份文件。重复导入会保留本机已有项。安卓版也可以直接分享备份文件。
 - 这是公开测试版。锁屏和后台提示音受系统限制。旧的个人预览包和公开包可同时安装，且分别保存记录。
@@ -42,6 +43,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Switch between Simplified Chinese and English in **Settings → 语言 / Language**.
 - Countdown mode defaults to 25 minutes of focus, a 5-minute break, and a 15-minute break after every four sessions. Count-up sessions end manually and have a 10-minute break by default.
 - Tap a countdown or break timer to change its total duration and keep the time already elapsed. You can switch tasks during a session. The task selected when the session ends gets the full session time.
+- If you forgot to stop a count-up, tap the timer, enter the actual focus time, and choose **Save and finish**. Tap **Edit time** after a session or tap its duration in Reports to correct a saved entry.
 - Choose a focus countdown alert in Settings. A soft chime can keep counting up or start a break automatically. A ringing alarm lets you choose what happens next. Overtime and the planned focus time are logged together.
 - Switch between bars, a task donut, a focus calendar, and a daily timeline in Reports. The timeline shows focus blocks by time of day, leaves gaps for pauses, splits sessions at midnight, and labels estimates for older sessions. Tap a calendar date to see its sessions.
 - Choose a theme below the task list. On mobile, open Tasks in the left sidebar. Default follows the timer phase. Twilight, Warm white, Mint, Deep ocean, and Apricot apply across the timer, tasks, and reports.
@@ -50,7 +52,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.
 - Use **Settings → Backup and transfer** to export tasks, notes, folders, and focus sessions. Choose **Import and merge** on another device. Existing items are preserved, so importing twice does not duplicate them. Android can also share the backup file.
 - Tap to pause or hold to end a focus session or break. Pausing reveals Resume and End. Early finishes log the time spent. Use Add task on the timer or in Reports to tag a session afterward.
-- In count-up mode you can take a break and resume the same focus session afterward. On Android, allow notifications to see the timer and task name and pause or resume from the notification shade. Enable the draggable floating timer in Settings. Ringing alarms sound and vibrate for up to three minutes.
+- In count-up mode you can take a break and resume the same focus session afterward. On Android, allow notifications to see the timer and task name and pause or resume from the notification shade. Ringing alarms sound and vibrate for up to three minutes.
 - This is a public beta. Lock-screen and background alerts depend on device settings. The previous personal preview and public beta can be installed side by side and have separate data.
 
 ## 开发 · Build from source

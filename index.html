@@ -164,8 +164,7 @@
     :root[data-theme="short"] { --canvas: #255c85; --wash: #366e96; --accent: #c8edff; --button-ink: #144b72; }
     :root[data-theme="long"] { --canvas: #286349; --wash: #367457; --accent: #cdf4d6; --button-ink: #1c5239; }
     :root[data-theme="plum"] {
-      --palette-canvas: #39254d; --palette-ink: #fffaf8;
-      --canvas: var(--palette-canvas); --wash: #513863; --accent: #e9d4ff; --button-ink: #4a2f61;
+      --canvas: #39254d; --wash: #513863; --accent: #e9d4ff; --button-ink: #4a2f61;
       --ring-2: #f4b6ce; --ring-3: #afdfd5; --ring-4: #ffd4ac; --ring-5: #b5bfff; --ring-6: #b8a4cb;
       --heat-1: #4d3862; --heat-2: #63477e; --heat-3: #765492; --heat-4: #885fa4;
     }
@@ -174,29 +173,25 @@
       --soft: #6b4f6720; --softer: #ffffffb8; --deep: #63516512; --selected-ink: #fffbfa;
     }
     :root[data-theme="paper"] {
-      --palette-canvas: #f8f3ed; --palette-ink: #31252e;
-      --canvas: var(--palette-canvas); --wash: #fffcf8; --ink: var(--palette-ink); --muted: #685461; --outline: #82576b33;
+      --canvas: #f8f3ed; --wash: #fffcf8; --ink: #31252e; --muted: #685461; --outline: #82576b33;
       --accent: #8b426b; --button-ink: #713450;
       --ring-2: #c56880; --ring-3: #438a81; --ring-4: #bc7544; --ring-5: #7772aa; --ring-6: #99758e;
       --heat-1: #f2e3e7; --heat-2: #e9cbd7; --heat-3: #deaec5; --heat-4: #cf91af;
     }
     :root[data-theme="mint"] {
-      --palette-canvas: #eaf3ec; --palette-ink: #20372f;
-      --canvas: var(--palette-canvas); --wash: #f8fcf4; --ink: var(--palette-ink); --muted: #495e54; --outline: #46645640;
+      --canvas: #eaf3ec; --wash: #f8fcf4; --ink: #20372f; --muted: #495e54; --outline: #46645640;
       --soft: #46645622; --accent: #2e6757; --button-ink: #245746;
       --ring-2: #ae607d; --ring-3: #5086a2; --ring-4: #a6753e; --ring-5: #7c70a7; --ring-6: #688583;
       --heat-1: #e0eee2; --heat-2: #c5e2d2; --heat-3: #a6d0ba; --heat-4: #86bfa5;
     }
     :root[data-theme="ocean"] {
-      --palette-canvas: #182c40; --palette-ink: #f3faff;
-      --canvas: var(--palette-canvas); --wash: #28445c; --accent: #beeaff; --button-ink: #1e465e;
-      --ink: var(--palette-ink); --muted: #d3e7f2; --outline: #d0edff32;
+      --canvas: #182c40; --wash: #28445c; --accent: #beeaff; --button-ink: #1e465e;
+      --ink: #f3faff; --muted: #d3e7f2; --outline: #d0edff32;
       --ring-2: #b1c3fa; --ring-3: #94dfcc; --ring-4: #f7c492; --ring-5: #f0acc5; --ring-6: #8ea9bb;
       --heat-1: #28465f; --heat-2: #365b78; --heat-3: #457397; --heat-4: #5386aa;
     }
     :root[data-theme="apricot"] {
-      --palette-canvas: #f4e4d4; --palette-ink: #3c2923;
-      --canvas: var(--palette-canvas); --wash: #fff6e9; --ink: var(--palette-ink); --muted: #674d41; --outline: #905f493b;
+      --canvas: #f4e4d4; --wash: #fff6e9; --ink: #3c2923; --muted: #674d41; --outline: #905f493b;
       --soft: #905f4920; --accent: #954c33; --button-ink: #7d402d;
       --ring-2: #a56583; --ring-3: #437f73; --ring-4: #b58133; --ring-5: #6774a6; --ring-6: #967664;
       --heat-1: #f4dbc6; --heat-2: #efc4a8; --heat-3: #e2a583; --heat-4: #d58a64;
@@ -650,6 +645,11 @@
     .assign-button { min-height: 34px; padding-inline: 9px; border-radius: 999px; white-space: nowrap; }
     .data-list .history-controls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
     .history-controls strong { white-space: nowrap; font-size: 13px; }
+    .history-duration {
+      min-height: 35px; padding: 3px 5px; border: 0; border-radius: 9px; background: transparent;
+      text-decoration: underline dotted; text-decoration-color: var(--muted); text-underline-offset: 4px;
+    }
+    .history-duration:hover { background: var(--soft); }
     .overview { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
     .overview[data-single="true"] { grid-template-columns: 1fr; }
     .overview-card, .report-card { background: var(--softer); border: 1px solid var(--outline); border-radius: 19px; }
@@ -843,6 +843,8 @@
     input:not([type="checkbox"]), textarea { width: 100%; min-height: 40px; border: 1px solid var(--outline); border-radius: 12px; background: var(--softer); padding: 9px 11px; color: var(--ink); }
     textarea { min-height: 83px; resize: vertical; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+    .focus-duration-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    #focus-duration-dialog .dialog-actions { flex-wrap: wrap; }
     dialog .primary { color: #fffaf7; }
     dialog .primary:hover { background: color-mix(in srgb, var(--accent), black 15%); }
     dialog .soft-button:hover:not(:disabled), dialog .icon-button:hover:not(:disabled) { background: #57435316; border-color: #57435354; }
@@ -1172,6 +1174,7 @@
             <span class="receipt-copy" id="receipt-copy" role="status"></span>
             <button class="text-button receipt-action" id="edit-recent" type="button" hidden>修改任务</button>
             <button class="text-button receipt-action assign-button" id="assign-recent" type="button" hidden>补任务</button>
+            <button class="text-button receipt-action" id="edit-recent-duration" type="button" hidden>改时长</button>
           </div>
           <div class="timer-footer">
             <button class="session-task" id="next-task" type="button" aria-haspopup="dialog"><i class="ico tasks-icon" aria-hidden="true"></i><span class="session-task-copy"><span id="session-task-label">当前任务</span><strong id="session-task">自由专注</strong></span><i class="ico arrow" aria-hidden="true"></i></button>
@@ -1239,6 +1242,21 @@
       <div class="dialog-actions"><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">应用</button></div>
     </form>
   </dialog>
+  <dialog id="focus-duration-dialog" aria-labelledby="focus-duration-title">
+    <form id="focus-duration-form">
+      <div class="dialog-header"><h2 id="focus-duration-title">修正专注时长</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+      <p class="report-subtitle" id="focus-duration-note"></p>
+      <div class="focus-duration-fields">
+        <label class="field">分钟<input id="actual-minutes" type="number" min="0" step="1" inputmode="numeric" required autofocus></label>
+        <label class="field">秒<input id="actual-seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="soft-button" data-close>取消</button>
+        <button type="submit" class="primary">保存</button>
+        <button type="submit" class="soft-button" id="save-focus-and-end" hidden>保存并结束</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="task-dialog" aria-labelledby="task-dialog-title">
     <form id="task-form">
       <div class="dialog-header"><h2 id="task-dialog-title">新建任务</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
@@ -1288,7 +1306,6 @@
       </div>
       <label class="check-field"><input type="checkbox" id="sounds">计时和开机动画声音</label>
       <label class="check-field"><input type="checkbox" id="button-sounds">按钮轻触音</label>
-      <label class="check-field" id="floating-field" hidden><input type="checkbox" id="floating-timer">在其他应用上显示悬浮计时</label>
       <label class="field language-field">语言 / Language
         <select id="language"><option value="zh" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select>
       </label>
@@ -1366,6 +1383,8 @@
     const englishMarkup = {
       '点击数字改时长': 'Tap the time to edit',
       '调整时长': 'Edit duration', '总时长（分钟）': 'Total duration in minutes', '应用': 'Apply',
+      '修正专注时长': 'Correct focus time', '改时长': 'Edit time', '分钟': 'Minutes', '秒': 'Seconds',
+      '保存': 'Save', '保存并结束': 'Save and finish',
       '外观主题': 'Appearance', '默认': 'Default', '夜紫': 'Twilight', '暖白': 'Warm white', '薄荷': 'Mint', '深海': 'Deep ocean', '杏茶': 'Apricot',
       '报告视图': 'Report chart', '柱状': 'Bars', '圆环': 'Ring', '日历': 'Calendar',
       '一刻': 'Yike', '番茄钟': 'Focus timer', '工作台侧栏': 'Workspace sidebar',
@@ -1397,7 +1416,6 @@
       '删除任务': 'Delete task', '删除任务？': 'Delete this task?', '取消': 'Cancel', '保存任务': 'Save task',
       '计时设置': 'Timer settings', '每个阶段的时长（分钟）': 'Duration in minutes',
       '计时和开机动画声音': 'Timer and startup sounds', '按钮轻触音': 'Button sounds', '有声播放': 'Play with sound',
-      '在其他应用上显示悬浮计时': 'Floating timer over other apps',
       '备份与迁移': 'Backup and transfer', '导出备份': 'Export backup', '导入并合并': 'Import and merge', '分享备份': 'Share backup',
       '把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。': 'Save tasks, notes, folders, and focus sessions in one file. Select it on another device to merge your data.',
       '保存设置': 'Save settings', '继续本轮': 'Keep session'
@@ -1440,6 +1458,7 @@
     let reportTaskFilter;
     let chartTransition;
     let editingTimer;
+    let focusDurationTarget;
     let editingId = null;
     let editingFolderId = null;
     let taskDrag;
@@ -1650,15 +1669,12 @@
       const rest = mode !== 'focus';
       const taskName = rest ? null : selectedTask()?.name;
       const nextBreak = nextCountdownBreak();
-      const palette = document.documentElement.hasAttribute('data-custom-theme') ? getComputedStyle(document.documentElement) : null;
       nativeTimer.updateTimer(JSON.stringify({
         id, status: state.breakAlert?.mode === 'focus' ? 'waiting' : status,
         rest, endAt, english, duration, remaining, elapsed, resumedAt, sound: state.settings.sound, countdown: !countingUp,
         focusAlert: state.settings.focusAlert, focusAfter: state.settings.focusAfter,
         nextBreakDuration: state.settings[nextBreak] * MINUTE, nextBreakTitle: modeNames[nextBreak],
         controlCursor: state.nativeControlCursor ?? 0,
-        floatingBackground: palette?.getPropertyValue('--palette-canvas').trim(),
-        floatingInk: palette?.getPropertyValue('--palette-ink').trim(),
         when: countingUp ? resumedAt - elapsed : endAt,
         title: taskName ? `${modeNames[mode]} · ${taskName}` : modeNames[mode]
       }));
@@ -1685,11 +1701,6 @@
         saveState();
         renderTimer();
       }
-    }
-
-    function updateFloatingSetting() {
-      byId('floating-field').hidden = !nativeTimer;
-      if (nativeTimer) byId('floating-timer').checked = nativeTimer.floatingEnabled();
     }
 
     function newId() {
@@ -2077,10 +2088,9 @@
         paused: tr('已暂停', 'Paused')
       }[status];
       const editTime = byId('edit-time');
-      editTime.disabled = countingUp;
-      if (countingUp) editTime.removeAttribute('title');
-      else editTime.title = tr('调整时长', 'Edit duration');
-      byId('time-edit-hint').hidden = countingUp;
+      editTime.disabled = countingUp && status === 'idle';
+      editTime.title = editTime.disabled ? '' : countingUp ? tr('修正专注时长', 'Correct focus time') : tr('调整时长', 'Edit duration');
+      byId('time-edit-hint').hidden = editTime.disabled;
       byId('toggle-label').textContent = {
         idle: mode === 'focus' ? tr('开始专注', 'Start focus') : tr('开始休息', 'Start break'),
         running: tr('暂停', 'Pause'), paused: tr('继续', 'Resume')
@@ -2107,6 +2117,9 @@
       byId('session-receipt').hidden = !receipt;
       byId('edit-recent').hidden = !receipt?.taskName && !receipt?.taskId;
       byId('assign-recent').hidden = !receipt || !recentUnassigned || receipt.id !== recentUnassigned.id;
+      const recentDuration = byId('edit-recent-duration');
+      recentDuration.hidden = !receipt;
+      recentDuration.dataset.recordId = receipt?.id ?? '';
       byId('cycle-card').hidden = countup;
       byId('timer-overview').dataset.single = countup;
       renderGroup();
@@ -2395,7 +2408,7 @@
       else completeTimer(now, false, now);
     }
 
-    function completeTimer(now = Date.now(), early = false, breakStart = null) {
+    function completeTimer(now = Date.now(), early = false, breakStart = null, correctedEndAt = null) {
       const finished = state.timer;
       const countingUp = isCountUpFocus(finished);
       let nextMode = 'focus';
@@ -2408,7 +2421,7 @@
         const taskName = task?.name ?? null;
         const duration = countingUp ? elapsedTime(now) : early ? finished.duration - remainingTime(now) : finished.duration;
         if (duration > 0) {
-          const endAt = early ? now : finished.endAt;
+          const endAt = correctedEndAt ?? (early ? now : finished.endAt);
           closeFocusSpan(finished, endAt);
           const record = { id, taskId, taskName, kind, duration, endAt };
           if (finished.focusSpans?.reduce((total, span) => total + span.endAt - span.startAt, 0) === duration) {
@@ -2421,7 +2434,7 @@
         if (kind === 'countup') {
           nextMode = 'rest';
           message = tr(`${name}已专注 ${durationText(duration)}，可以休息了。`, `${name}Focused for ${durationText(duration)}. Time for a break.`);
-        } else if (!early || finished.overtime) {
+        } else if (!early || (finished.overtime && duration >= finished.duration)) {
           nextMode = nextCountdownBreak();
           state.cycle += 1;
           message = tr(`${name}完成 1 个番茄，可以${modeNames[nextMode]}了。`, `${name}Session complete. Time for a ${modeNames[nextMode].toLowerCase()}.`);
@@ -2443,6 +2456,7 @@
       }
       if (byId('confirm-dialog').open) byId('confirm-dialog').close();
       if (byId('duration-dialog').open) byId('duration-dialog').close();
+      if (byId('focus-duration-dialog').open && !focusDurationTarget?.record) byId('focus-duration-dialog').close();
       saveState();
       renderTimer();
       renderToday();
@@ -2530,7 +2544,11 @@
     }
 
     function openDurationEditor() {
-      if (settleTimer() || isCountUpFocus()) return;
+      if (settleTimer() || state.breakAlert?.mode === 'focus') return;
+      if (isCountUpFocus()) {
+        if (state.timer.status !== 'idle') openFocusDurationEditor();
+        return;
+      }
       editingTimer = state.timer;
       const input = byId('duration-minutes');
       input.max = byId(`${editingTimer.mode}-minutes`).max;
@@ -2567,6 +2585,98 @@
       byId('duration-dialog').close();
       playButtonClick(true);
       showToast(tr('时长已更新。', 'Duration updated.'));
+    }
+
+    function openFocusDurationEditor(recordId = null) {
+      const record = recordId === null ? null : state.records.find(({ id }) => id === recordId);
+      if (recordId !== null && !record) return;
+      focusDurationTarget = { id: record?.id ?? state.timer.id, record: Boolean(record) };
+      const seconds = Math.floor((record?.duration ?? elapsedTime()) / 1000);
+      const minutes = byId('actual-minutes');
+      minutes.value = Math.floor(seconds / 60);
+      minutes.setCustomValidity('');
+      byId('actual-seconds').value = seconds % 60;
+      byId('save-focus-and-end').hidden = Boolean(record);
+      byId('focus-duration-note').textContent = record
+        ? tr('填入实际时长。缩短时会去掉末尾多记的时间。', 'Enter the actual duration. Shortening removes time from the end.')
+        : tr('填入实际时长。忘了停表时，可以直接保存并结束。', 'Enter the actual duration. If you forgot to stop the timer, you can save and finish here.');
+      byId('focus-duration-dialog').showModal();
+      minutes.select();
+    }
+
+    function trimFocusSpans(spans, duration) {
+      const kept = [];
+      let left = duration;
+      for (const { startAt, endAt } of spans ?? []) {
+        if (left === 0) break;
+        const length = Math.min(left, endAt - startAt);
+        kept.push({ startAt, endAt: startAt + length });
+        left -= length;
+      }
+      return left === 0 ? kept : undefined;
+    }
+
+    function applyFocusDurationEdit(event) {
+      event.preventDefault();
+      syncNativeControls();
+      const dialog = byId('focus-duration-dialog');
+      const target = focusDurationTarget;
+      if (!dialog.open || !target) return;
+      const now = Date.now();
+      const record = target.record ? state.records.find(({ id }) => id === target.id) : null;
+      const timer = state.timer;
+      if (target.record ? !record : timer.id !== target.id || timer.status === 'idle' || !isCountUpFocus(timer)) {
+        dialog.close();
+        return;
+      }
+      const minutes = byId('actual-minutes');
+      const duration = minutes.valueAsNumber * MINUTE + byId('actual-seconds').valueAsNumber * 1000;
+      const elapsed = record?.duration ?? elapsedTime(now);
+      const limit = record ? record.endAt - 1 : elapsed;
+      const minimum = record ? 1000 : 0;
+      if (!Number.isSafeInteger(duration) || duration < minimum || duration > limit) {
+        minutes.setCustomValidity(record
+          ? tr('请填入大于零的有效时长。', 'Enter a valid duration greater than zero.')
+          : tr(`请输入 0 到 ${durationText(elapsed)} 之间的时长。`, `Enter a duration between zero and ${durationText(elapsed)}.`));
+        minutes.reportValidity();
+        return;
+      }
+      const finish = !record && event.submitter === byId('save-focus-and-end');
+      let nextState;
+      if (record) {
+        if (duration === record.duration) {
+          dialog.close();
+          return;
+        }
+        const focusSpans = duration < elapsed ? trimFocusSpans(record.focusSpans, duration) : undefined;
+        const endAt = duration < elapsed ? focusSpans?.at(-1)?.endAt ?? record.endAt - (elapsed - duration) : record.endAt;
+        const updated = { ...record, duration, endAt, focusSpans };
+        nextState = { ...state, records: state.records.map((entry) => entry === record ? updated : entry) };
+      } else {
+        const updated = { ...timer, focusSpans: timer.focusSpans?.map((span) => ({ ...span })) };
+        closeFocusSpan(updated, now);
+        updated.focusSpans = trimFocusSpans(updated.focusSpans, duration);
+        Object.assign(updated, { status: 'paused', elapsed: duration, resumedAt: null });
+        if (finish) {
+          state.timer = updated;
+          const endAt = updated.focusSpans?.at(-1)?.endAt ?? now - (elapsed - duration);
+          completeTimer(now, true, null, endAt);
+          return;
+        }
+        if (timer.status === 'running') resumeTimer(updated, now);
+        nextState = { ...state, timer: updated };
+      }
+      if (!saveState(nextState)) {
+        minutes.setCustomValidity(tr('本机无法保存更改，请重试。', 'This device could not save the change. Try again.'));
+        minutes.reportValidity();
+        return;
+      }
+      dialog.close();
+      renderTimer();
+      renderToday();
+      if (view === 'report') renderReport();
+      playButtonClick(true);
+      showToast(tr('专注时长已更新。', 'Focus time updated.'));
     }
 
     function cancelHold() {
@@ -3225,7 +3335,13 @@
         const name = times ? nameFor(record) : taskName;
         const row = reportRow(name ?? unassigned(), detail + kindDetail, duration, null, colors.get(nameFor(record)));
         const controls = element('span', 'history-controls');
-        controls.append(row.lastElementChild);
+        const editDuration = element('button', 'history-duration');
+        editDuration.type = 'button';
+        editDuration.title = tr('修正专注时长', 'Correct focus time');
+        editDuration.setAttribute('aria-label', tr(`改时长，当前 ${durationText(duration)}`, `Edit duration, currently ${durationText(duration)}`));
+        editDuration.append(row.lastElementChild);
+        editDuration.addEventListener('click', () => openFocusDurationEditor(record.id));
+        controls.append(editDuration);
         const assigned = Boolean(taskName || taskId);
         const assign = assigned ? element('button', 'icon-button small') : element('button', 'text-button assign-button', tr('补任务', 'Add task'));
         assign.type = 'button';
@@ -3403,6 +3519,8 @@
     byId('edit-time').addEventListener('click', openDurationEditor);
     byId('duration-form').addEventListener('submit', applyDurationEdit);
     byId('duration-minutes').addEventListener('input', (event) => event.currentTarget.setCustomValidity(''));
+    byId('focus-duration-form').addEventListener('submit', applyFocusDurationEdit);
+    byId('focus-duration-form').addEventListener('input', () => byId('actual-minutes').setCustomValidity(''));
     toggleButton.style.setProperty('--hold-time', `${HOLD_TIME}ms`);
     toggleButton.addEventListener('pointerdown', beginHold);
     toggleButton.addEventListener('pointermove', (event) => {
@@ -3439,6 +3557,7 @@
     });
     byId('edit-recent').addEventListener('click', () => openAssignTask(state.records.find(({ id }) => id === state.receiptId)));
     byId('assign-recent').addEventListener('click', () => openAssignTask(recentUnassigned));
+    byId('edit-recent-duration').addEventListener('click', (event) => openFocusDurationEditor(event.currentTarget.dataset.recordId));
     byId('assign-choice').addEventListener('change', updateAssignChoice);
     byId('assign-name').addEventListener('input', () => byId('assign-name').setCustomValidity(''));
     byId('assign-form').addEventListener('submit', (event) => {
@@ -3709,7 +3828,6 @@
       byId('focus-after').value = state.settings.focusAfter;
       byId('focus-after-field').hidden = state.settings.focusAlert === 'alarm';
       byId('button-sounds').checked = state.settings.buttonSound;
-      updateFloatingSetting();
       byId('app-theme').value = state.settings.appTheme ?? 'default';
       byId('language').value = tr('zh', 'en');
       byId('settings-dialog').showModal();
@@ -3752,9 +3870,6 @@
       state.settings.focusAfter = byId('focus-after').value;
       state.settings.buttonSound = byId('button-sounds').checked;
       if (byId('app-theme').value !== (state.settings.appTheme ?? 'default')) chooseAppTheme(byId('app-theme').value);
-      if (nativeTimer && nativeTimer.floatingEnabled() !== byId('floating-timer').checked) {
-        nativeTimer.setFloating(byId('floating-timer').checked);
-      }
       state.settings.language = byId('language').value;
       if (state.settings.language !== tr('zh', 'en')) {
         applyLanguage();

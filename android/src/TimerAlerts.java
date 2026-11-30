@@ -100,7 +100,6 @@ final class TimerAlerts {
         boolean finished = running && countdown && endAt <= System.currentTimeMillis();
         if (!active || id.isEmpty() || finished) {
             preferences(context).edit().putString("timer-state", state.toString()).apply();
-            FloatingTimer.hide(context);
             cancelScheduled(context);
             notifications(context).cancel(TIMER_NOTIFICATION);
             return;
@@ -132,23 +131,15 @@ final class TimerAlerts {
                 .setUsesChronometer(true).setChronometerCountDown(countdown);
         }
         notifications(context).notify(TIMER_NOTIFICATION, notification.build());
-        updateFloating(context);
         if (running && countdown) schedule(context, id, endAt);
         else cancelScheduled(context);
     }
 
-    static void setAppVisible(Context context, boolean visible) {
+    static void setAppVisible(boolean visible) {
         appVisible = visible;
-        if (latestTimer == null) latestTimer = readTimer(context);
-        updateFloating(context);
     }
 
     static boolean isAppVisible() { return appVisible; }
-
-    private static void updateFloating(Context context) {
-        if (appVisible || latestTimer == null) FloatingTimer.hide(context);
-        else FloatingTimer.update(context, latestTimer, openApp(context));
-    }
 
     private static void schedule(Context context, String id, long endAt) {
         SharedPreferences saved = preferences(context);

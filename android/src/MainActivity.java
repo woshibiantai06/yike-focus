@@ -11,7 +11,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.view.ViewParent;
@@ -147,25 +146,6 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> TimerAlerts.dismiss(MainActivity.this, id));
         }
 
-        @JavascriptInterface
-        public boolean floatingEnabled() {
-            return TimerAlerts.preferences(MainActivity.this).getBoolean("floating", false)
-                && Settings.canDrawOverlays(MainActivity.this);
-        }
-
-        @JavascriptInterface
-        public void setFloating(boolean enabled) {
-            runOnUiThread(() -> {
-                TimerAlerts.preferences(MainActivity.this).edit().putBoolean("floating", enabled).apply();
-                if (enabled && !Settings.canDrawOverlays(MainActivity.this)) {
-                    try {
-                        startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-                    } catch (ActivityNotFoundException ignored) {
-                        // The timer notification remains available.
-                    }
-                }
-            });
-        }
     }
 
     @Override
@@ -321,17 +301,17 @@ public final class MainActivity extends Activity {
     @Override
     protected void onPause() {
         if (webView != null) webView.onPause();
-        TimerAlerts.setAppVisible(this, false);
+        TimerAlerts.setAppVisible(false);
         super.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        TimerAlerts.setAppVisible(this, true);
+        TimerAlerts.setAppVisible(true);
         if (webView != null) {
             webView.onResume();
-            webView.evaluateJavascript("typeof refresh === 'function' && refresh(); typeof updateFloatingSetting === 'function' && updateFloatingSetting()", null);
+            webView.evaluateJavascript("typeof refresh === 'function' && refresh()", null);
         }
     }
 
