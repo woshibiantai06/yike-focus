@@ -27,7 +27,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 在任务列表下方的「外观主题」选择全局配色。手机上从左侧导航打开任务栏。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
 - 点计时页上的任务名可以快速换任务。结束后可以核对这一轮的任务与时长，也可以补记、纠正任务。点圆环扇区或标注可以筛选专注记录。
 - 在「我的任务」点文件夹图标创建分类。文件夹左侧箭头可折叠，右侧加号可在里面建任务。拖动六点把手可以排序，或把任务拖进和拖出文件夹。
-- 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，可以在通知栏查看计时和任务名，并暂停或继续。持续闹钟最多响铃、振动 3 分钟。
+- 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，通知栏会用大字显示计时，点通知可回到一刻操作。持续闹钟最多响铃、振动 3 分钟。
 - 任务、设置和历史存储在使用它的浏览器或手机里。卸载安卓 App 或清除浏览器数据会丢失本地记录。电脑和手机各自保存。
 - **设置 → 备份与迁移**可以导出任务、备注、文件夹和专注记录。在另一台设备点「导入并合并」并选中备份文件。重复导入会保留本机已有项。安卓版也可以直接分享备份文件。
 - 这是公开测试版。锁屏和后台提示音受系统限制。旧的个人预览包和公开包可同时安装，且分别保存记录。
@@ -52,7 +52,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.
 - Use **Settings → Backup and transfer** to export tasks, notes, folders, and focus sessions. Choose **Import and merge** on another device. Existing items are preserved, so importing twice does not duplicate them. Android can also share the backup file.
 - Tap to pause or hold to end a focus session or break. Pausing reveals Resume and End. Early finishes log the time spent. Use Add task on the timer or in Reports to tag a session afterward.
-- In count-up mode you can take a break and resume the same focus session afterward. On Android, allow notifications to see the timer and task name and pause or resume from the notification shade. Ringing alarms sound and vibrate for up to three minutes.
+- In count-up mode you can take a break and resume the same focus session afterward. On Android, allow notifications to see the large timer in the notification shade. Tap the notification to return to Yike. Ringing alarms sound and vibrate for up to three minutes.
 - This is a public beta. Lock-screen and background alerts depend on device settings. The previous personal preview and public beta can be installed side by side and have separate data.
 
 ## 开发 · Build from source

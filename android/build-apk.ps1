@@ -74,6 +74,8 @@ Copy-Item -LiteralPath $appIcon -Destination (Join-Path $launcher 'yike_launcher
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/values/app.xml') -Destination (Join-Path $resources 'values/app.xml')
 $drawable = New-Item -ItemType Directory -Force -Path (Join-Path $resources 'drawable')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/drawable/ic_timer_status.xml') -Destination $drawable.FullName
+$layout = New-Item -ItemType Directory -Force -Path (Join-Path $resources 'layout')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/layout/timer_notification.xml') -Destination $layout.FullName
 $raw = New-Item -ItemType Directory -Force -Path (Join-Path $resources 'raw')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/raw/break_bell.wav'), (Join-Path $PSScriptRoot 'res/raw/focus_chime.wav') -Destination $raw.FullName
 $manifest = Join-Path $PSScriptRoot 'AndroidManifest.xml'

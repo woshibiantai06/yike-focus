@@ -13,8 +13,10 @@ import android.media.MediaPlayer;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
+import android.view.View;
+import android.widget.RemoteViews;
 import java.util.Locale;
-import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -22,7 +24,6 @@ final class TimerAlerts {
     static final int ALARM_NOTIFICATION = 102;
     static final String TIMER_DUE = "app.yike.focus.TIMER_DUE";
     static final String DISMISS = "app.yike.focus.DISMISS_BREAK";
-    static final String CONTROL = "app.yike.focus.CONTROL_TIMER";
     private static final int TIMER_NOTIFICATION = 101;
     private static final String TIMER_CHANNEL = "timer";
     private static final String ALARM_CHANNEL = "break-alarm";
@@ -107,29 +108,38 @@ final class TimerAlerts {
 
         createChannels(context, english);
         long pausedTime = state.optLong(countdown ? "remaining" : "elapsed");
+        String title = state.optString("title");
+        String paused = english ? "Paused" : "已暂停";
         String detail = running ? (english ? "Tap to open Yike" : "点击打开一刻")
-            : (english ? "Paused · " : "已暂停 · ") + clockText(pausedTime, countdown);
-        try { state.put("detail", detail); } catch (JSONException ignored) {}
+            : paused + " · " + clockText(pausedTime, countdown);
         preferences(context).edit().putString("timer-state", state.toString()).apply();
-        Intent control = new Intent(context, TimerReceiver.class).setAction(CONTROL)
-            .putExtra("id", id).putExtra("pause", running).putExtra("when", state.optLong("when"));
+        RemoteViews content = new RemoteViews(context.getPackageName(), R.layout.timer_notification);
+        content.setTextViewText(R.id.timer_notification_title, title);
+        if (running) {
+            long now = System.currentTimeMillis();
+            long base = SystemClock.elapsedRealtime() + (state.optLong("when", now) - now);
+            content.setChronometerCountDown(R.id.timer_notification_clock, countdown);
+            content.setChronometer(R.id.timer_notification_clock, base, null, true);
+        } else {
+            content.setViewVisibility(R.id.timer_notification_clock, View.GONE);
+            content.setViewVisibility(R.id.timer_notification_status, View.VISIBLE);
+            content.setViewVisibility(R.id.timer_notification_paused_time, View.VISIBLE);
+            content.setTextViewText(R.id.timer_notification_status, paused);
+            content.setTextViewText(R.id.timer_notification_paused_time, clockText(pausedTime, countdown));
+        }
         Notification.Builder notification = new Notification.Builder(context, TIMER_CHANNEL)
             .setSmallIcon(R.drawable.ic_timer_status)
-            .setContentTitle(state.optString("title"))
+            .setContentTitle(title)
             .setContentText(detail)
             .setContentIntent(openApp(context))
-            .addAction(new Notification.Action.Builder(null,
-                running ? (english ? "Pause" : "暂停") : (english ? "Resume" : "继续"),
-                PendingIntent.getBroadcast(context, running ? 4 : 5, control, FLAGS)).build())
+            .setStyle(new Notification.DecoratedCustomViewStyle())
+            .setCustomContentView(content)
+            .setCustomBigContentView(content)
             .setCategory(Notification.CATEGORY_STOPWATCH)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .setShowWhen(running);
-        if (running) {
-            notification.setWhen(state.optLong("when", System.currentTimeMillis()))
-                .setUsesChronometer(true).setChronometerCountDown(countdown);
-        }
+            .setShowWhen(false);
         notifications(context).notify(TIMER_NOTIFICATION, notification.build());
         if (running && countdown) schedule(context, id, endAt);
         else cancelScheduled(context);
@@ -213,38 +223,6 @@ final class TimerAlerts {
             }
         } catch (JSONException ignored) {}
         return chime && chime(context, id, endAt, finish);
-    }
-
-    static void control(Context context, Intent intent) {
-        JSONObject state = readTimer(context);
-        SharedPreferences saved = preferences(context);
-        String id = intent.getStringExtra("id");
-        boolean pause = intent.getBooleanExtra("pause", false);
-        String expected = pause ? "running" : "paused";
-        if (id == null || !id.equals(state.optString("id")) || !expected.equals(state.optString("status"))
-            || intent.getLongExtra("when", -1) != state.optLong("when")) return;
-
-        long now = System.currentTimeMillis();
-        long endAt = state.optLong("endAt");
-        boolean countdown = state.optBoolean("countdown");
-        if (pause && countdown && endAt <= now) {
-            handleDeadline(context, state, id, endAt, null);
-            return;
-        }
-        try {
-            long seq = saved.getLong("control-seq", 0) + 1;
-            JSONArray controls = new JSONArray(saved.getString("controls", "[]"));
-            controls.put(new JSONObject().put("seq", seq).put("id", id).put("at", now).put("pause", pause));
-            long acknowledged = state.optLong("controlCursor");
-            while (controls.length() > 64 && controls.getJSONObject(0).optLong("seq") <= acknowledged) controls.remove(0);
-            if (pause && countdown) state.put("remaining", endAt - now).put("endAt", 0).put("when", 0);
-            if (pause && !countdown) state.put("elapsed", Math.max(0, now - state.optLong("when"))).put("resumedAt", 0);
-            if (!pause && countdown) state.put("endAt", now + state.optLong("remaining")).put("when", state.optLong("endAt"));
-            if (!pause && !countdown) state.put("resumedAt", now).put("when", now - state.optLong("elapsed"));
-            state.put("status", pause ? "paused" : "running");
-            saved.edit().putLong("control-seq", seq).putString("controls", controls.toString()).apply();
-            showTimer(context, state);
-        } catch (JSONException ignored) {}
     }
 
     static void chime(Context context, String id, long dueAt) {
