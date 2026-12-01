@@ -27,6 +27,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 在任务列表下方的「外观主题」选择全局配色。手机上从左侧导航打开任务栏。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
 - 点计时页上的任务名可以快速换任务。结束后可以核对这一轮的任务与时长，也可以补记、纠正任务。点圆环扇区或标注可以筛选专注记录。
 - 在「我的任务」点文件夹图标创建分类。文件夹左侧箭头可折叠，右侧加号可在里面建任务。拖动六点把手可以排序，或把任务拖进和拖出文件夹。
+- 点文件夹名称可直接为文件夹计时。报告会合并同一文件夹的多项记录，「按任务统计」里的箭头可展开查看明细。点文件夹汇总可查看这一组的专注记录。
 - 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，通知栏会用大字显示计时，点通知可回到一刻操作。持续闹钟最多响铃、振动 3 分钟。
 - 任务、设置和历史存储在使用它的浏览器或手机里。卸载安卓 App 或清除浏览器数据会丢失本地记录。电脑和手机各自保存。
 - **设置 → 备份与迁移**可以导出任务、备注、文件夹和专注记录。在另一台设备点「导入并合并」并选中备份文件。重复导入会保留本机已有项。安卓版也可以直接分享备份文件。
@@ -50,6 +51,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Choose a theme below the task list. On mobile, open Tasks in the left sidebar. Default follows the timer phase. Twilight, Warm white, Mint, Deep ocean, and Apricot apply across the timer, tasks, and reports.
 - Tap the current task to switch tasks, check the task and duration after each session, or correct its task in the history. Tap a donut slice or label to filter the history.
 - Use the folder icon in My tasks to create a folder. Collapse it with the arrow or add a task with its plus button. Drag the dotted handles to reorder folders and tasks, or to move a task into or out of a folder.
+- Tap a folder name to time the folder directly. Reports group multiple entries in the same folder. Expand the folder in **By task** to see its items, or tap the total to see its sessions.
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.
 - Use **Settings → Backup and transfer** to export tasks, notes, folders, and focus sessions. Choose **Import and merge** on another device. Existing items are preserved, so importing twice does not duplicate them. Android can also share the backup file.
 - To try Bluetooth sync, pair Android and the computer in system settings. In **Backup and transfer** on Android, allow the paired computer and keep Yike open. Click **Bluetooth sync** in desktop Chrome and select the phone if prompted. Each device receives items it is missing.
