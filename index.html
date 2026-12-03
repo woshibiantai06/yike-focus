@@ -802,6 +802,61 @@
     .usage-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 13px; }
     .usage-actions .range { margin-inline-start: auto; }
     .usage-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .usage-view-switch { width: max-content; max-width: 100%; margin-bottom: 12px; }
+    .usage-view-switch button { min-height: 38px; }
+    .usage-compare {
+      --compare-time-width: 54px; --compare-gap: 9px;
+      --compare-focus: var(--accent); --compare-app: var(--ring-3);
+    }
+    .usage-compare .chart-toolbar { gap: 5px 12px; }
+    .usage-compare .field { margin: 0; }
+    .usage-compare .field select { min-height: 36px; font-size: 12px; }
+    .compare-headings {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--compare-gap);
+      position: sticky; top: 0; z-index: 3; margin: 10px 0 5px;
+      margin-inline-start: var(--compare-time-width); padding: 4px 0; border-radius: 12px;
+      background: color-mix(in srgb, var(--canvas) 94%, var(--ink));
+    }
+    .compare-heading {
+      display: grid; align-content: start; gap: 4px; min-width: 0; padding: 8px 10px;
+      border-radius: 11px; background: var(--softer);
+    }
+    .compare-heading span { color: var(--muted); font-size: 11px; font-weight: 650; }
+    .compare-heading span::before {
+      content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 5px;
+      border-radius: 50%; background: var(--compare-color);
+    }
+    .compare-heading strong { font-size: 14px; line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+    .compare-focus { --compare-color: var(--compare-focus, var(--accent)); }
+    .compare-app { --compare-color: var(--compare-app, var(--ring-3)); }
+    .compare-lanes {
+      position: absolute; inset: 0 0 0 var(--compare-time-width); display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--compare-gap);
+    }
+    .compare-lane { position: relative; min-width: 0; border-radius: 12px; background: var(--softer); }
+    .compare-lane .timeline-block { z-index: 2; --slice-color: var(--compare-color); }
+    .compare-lane .timeline-block[data-small] { opacity: .78; pointer-events: none; }
+    .usage-compare .timeline-tick {
+      grid-template-columns: calc(var(--compare-time-width) - 6px) 1fr; gap: 6px;
+      pointer-events: none;
+    }
+    .compare-hour {
+      position: absolute; inset-inline: 0; top: var(--timeline-top); height: var(--timeline-size);
+      z-index: 1; border: 0; border-radius: 7px; background: transparent;
+    }
+    .compare-hour:hover, .compare-hour:focus-visible { background: color-mix(in srgb, var(--compare-color), transparent 90%); }
+    .compare-lane-empty {
+      position: sticky; top: 20px; margin: 12px 6px; padding: 4px; color: var(--muted);
+      text-align: center; font-size: 11px; pointer-events: none;
+    }
+    #usage-compare-details { max-height: calc(100dvh - 28px); overflow: auto; }
+    @media (max-width: 460px) {
+      .usage-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
+      .usage-compare { --compare-time-width: 42px; --compare-gap: 5px; }
+      .compare-heading { padding-inline: 6px; }
+      .compare-heading strong { font-size: 12px; }
+      .compare-lane .timeline-block span { display: none; }
+    }
     .usage-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); }
     .usage-summary .overview-card { min-height: 83px; }
     .usage-track { height: 27px; position: relative; border-radius: 9px; overflow: hidden; background: var(--softer); margin-top: 15px; }
@@ -1346,6 +1401,29 @@
           <button type="button" class="soft-button" id="usage-action" hidden></button>
         </section>
         <div id="usage-data" hidden>
+          <div class="chart-switch usage-view-switch" role="group" aria-label="设备用时视图">
+            <button type="button" id="usage-view-overview" aria-controls="usage-overview" aria-pressed="true">用时概览</button>
+            <button type="button" id="usage-view-compare" aria-controls="usage-compare" aria-pressed="false">时间轴对比</button>
+          </div>
+          <section class="report-card usage-compare" id="usage-compare" aria-labelledby="usage-compare-title" hidden>
+            <div class="chart-toolbar">
+              <h2 id="usage-compare-title">同日时间轴</h2>
+              <label class="field">
+                <select id="comparison-period" aria-label="显示时段">
+                  <option value="all">全天</option><option value="0">00:00 – 06:00</option>
+                  <option value="6">06:00 – 12:00</option><option value="12">12:00 – 18:00</option>
+                  <option value="18">18:00 – 24:00</option>
+                </select>
+              </label>
+            </div>
+            <p class="report-subtitle" id="usage-compare-hint">点时间块查看明细，短记录可点所在小时。</p>
+            <div class="compare-headings">
+              <div class="compare-heading compare-focus"><span>专注</span><strong id="compare-focus-total"></strong></div>
+              <div class="compare-heading compare-app"><span>设备用时</span><strong id="compare-device-total"></strong></div>
+            </div>
+            <div id="comparison-timeline"></div>
+          </section>
+          <div id="usage-overview">
           <div class="overview report-overview usage-summary">
             <div class="overview-card"><p class="overview-label">应用用时</p><strong id="usage-total"></strong></div>
             <div class="overview-card" id="usage-unlock-card" hidden><p class="overview-label">解锁次数</p><strong id="usage-unlocks"></strong></div>
@@ -1386,11 +1464,20 @@
             <p class="empty" id="usage-sessions-empty" hidden>这个时段没有符合筛选条件的记录。</p>
             <ul class="data-list" id="usage-sessions"></ul>
           </section>
+          </div>
           <p class="report-footnote" id="usage-footnote"></p>
         </div>
       </section>
     </main>
   </div>
+
+  <dialog id="usage-compare-details" aria-labelledby="usage-compare-details-title">
+    <div class="dialog-header">
+      <h2 id="usage-compare-details-title">时段明细</h2>
+      <button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button>
+    </div>
+    <ul class="data-list" id="usage-compare-detail-items"></ul>
+  </dialog>
 
   <dialog id="duration-dialog" aria-labelledby="duration-title">
     <form id="duration-form">
@@ -1572,6 +1659,9 @@
       '倒计时': 'Countdown', '正向计时': 'Count up', '专注报告': 'Focus report',
       '设置': 'Settings', '番茄计时器': 'Focus timer', '计时模式': 'Timer modes', '专注': 'Focus',
       '设备用时': 'Device activity', '前一天': 'Previous day', '后一天': 'Next day',
+      '设备用时视图': 'Device activity view', '用时概览': 'Overview', '时间轴对比': 'Compare timelines',
+      '同日时间轴': 'Same-day timeline', '显示时段': 'Time range', '全天': 'All day', '时段明细': 'Time details',
+      '点时间块查看明细，短记录可点所在小时。': 'Tap a block for details, or its hour for shorter sessions.',
       '应用用时': 'App time', '解锁次数': 'Unlocks', '使用过的应用': 'Apps used',
       '一天的时间分布': 'Activity across the day', '按应用统计': 'By app', '使用时段': 'Activity sessions',
       '每小时使用分钟数': 'Minutes used per hour', '60 分': '60m', '前一小时': 'Previous hour', '后一小时': 'Next hour',
@@ -1636,6 +1726,7 @@
     let clockSeconds;
     let view = 'timer';
     let usageOffset = 0;
+    let usageView = 'overview';
     let usageApp;
     let usageHour;
     let usageDay;
@@ -2772,6 +2863,7 @@
       renderTimer();
       renderToday();
       if (view === 'report') renderReport();
+      if (view === 'usage' && usageView === 'compare') renderUsageDay();
       if (timedBreak) syncBreakAlarm(now);
       else {
         showCompletion();
@@ -3522,6 +3614,19 @@
       return `${format.format(span.startAt)}–${last}`;
     }
 
+    function placeTimelineSpans(spans, from) {
+      let columns = [];
+      let clusterEnd = from;
+      for (const span of spans) {
+        if (span.startAt >= clusterEnd) columns = [];
+        clusterEnd = Math.max(clusterEnd, span.endAt);
+        const emptyColumn = columns.findIndex((until) => until <= span.startAt);
+        span.column = emptyColumn < 0 ? columns.length : emptyColumn;
+        span.columns = columns;
+        columns[span.column] = span.endAt;
+      }
+    }
+
     function buildTimeline(records, start, end, nameFor, colorFor) {
       if (!records.length) {
         return element('p', 'empty', tr('这一天还没有专注记录。', 'No focus sessions on this day.'));
@@ -3548,16 +3653,7 @@
         mark.setAttribute('aria-hidden', 'true');
         axis.append(mark);
       }
-      let columns = [];
-      let clusterEnd = from;
-      for (const span of spans) {
-        if (span.startAt >= clusterEnd) columns = [];
-        clusterEnd = Math.max(clusterEnd, span.endAt);
-        const emptyColumn = columns.findIndex((until) => until <= span.startAt);
-        span.column = emptyColumn < 0 ? columns.length : emptyColumn;
-        span.columns = columns;
-        columns[span.column] = span.endAt;
-      }
+      placeTimelineSpans(spans, from);
       const blocks = element('div', 'timeline-blocks');
       for (const span of spans) {
         const { record, startAt, endAt, column, columns: lanes } = span;
@@ -4017,6 +4113,124 @@
       return sessions;
     }
 
+    function showComparisonDetails(kind, title, spans, dayEnd) {
+      const records = kind === 'app'
+        ? groupUsageSessions(spans.map(({ name, app, startAt, endAt }) => ({ name, app, start: startAt, end: endAt })))
+          .map(({ name, start, end, duration }) => ({ name, startAt: start, endAt: end, duration }))
+        : spans.map((span) => ({ ...span, duration: span.endAt - span.startAt }));
+      byId('usage-compare-details-title').textContent = `${kind === 'focus' ? tr('专注', 'Focus') : tr('设备用时', 'Device activity')} · ${title}`;
+      byId('usage-compare-detail-items').replaceChildren(...records.map((span) => {
+        const range = (span.estimated ? tr('约 ', 'Est. ') : '') + timelineRange({ ...span, endsAtMidnight: span.endAt === dayEnd });
+        return reportRow(span.name, range, span.duration, null);
+      }));
+      byId('usage-compare-details').showModal();
+    }
+
+    function buildComparisonLane(kind, spans, from, to, dayEnd, height) {
+      const lane = element('div', `compare-lane compare-${kind}`);
+      if (!spans.length) {
+        lane.append(element('p', 'compare-lane-empty', kind === 'focus'
+          ? tr('没有专注记录', 'No focus sessions') : tr('没有设备用时', 'No device activity')));
+        return lane;
+      }
+      const percent = (milliseconds) => `${100 * milliseconds / (to - from)}%`;
+      const isSmall = (span) => height * (span.endAt - span.startAt) / (to - from) < 22;
+      const shortSpans = spans.filter(isSmall);
+      const hour = 60 * MINUTE;
+      for (let startAt = from; startAt < to; startAt += hour) {
+        const endAt = Math.min(startAt + hour, to);
+        if (!shortSpans.some((span) => span.startAt < endAt && span.endAt > startAt)) continue;
+        const matching = spans.filter((span) => span.startAt < endAt && span.endAt > startAt)
+          .map((span) => ({ ...span, startAt: Math.max(startAt, span.startAt), endAt: Math.min(endAt, span.endAt) }));
+        const button = element('button', 'compare-hour');
+        const range = timelineRange({ startAt, endAt, endsAtMidnight: endAt === dayEnd });
+        button.type = 'button';
+        button.dataset.compareKey = `${kind}-hour-${startAt}`;
+        button.setAttribute('aria-label', tr(`查看 ${range} 的${kind === 'focus' ? '专注' : '设备用时'}`,
+          `View ${kind === 'focus' ? 'focus' : 'device activity'} for ${range}`));
+        button.style.setProperty('--timeline-top', percent(startAt - from));
+        button.style.setProperty('--timeline-size', percent(endAt - startAt));
+        button.addEventListener('click', () => showComparisonDetails(kind, range, matching, dayEnd));
+        lane.append(button);
+      }
+      placeTimelineSpans(spans, from);
+      for (const [index, span] of spans.entries()) {
+        const { name, startAt, endAt, column, columns, estimated } = span;
+        const small = isSmall(span);
+        const block = element(small ? 'span' : 'button', 'timeline-block');
+        block.toggleAttribute('data-estimated', Boolean(estimated));
+        block.toggleAttribute('data-small', small);
+        block.toggleAttribute('data-overlap', columns.length > 1);
+        block.style.setProperty('--timeline-top', percent(startAt - from));
+        block.style.setProperty('--timeline-size', percent(endAt - startAt));
+        block.style.setProperty('--timeline-left', `${100 * column / columns.length}%`);
+        block.style.setProperty('--timeline-width', `calc(${100 / columns.length}% - 1px)`);
+        if (small) block.setAttribute('aria-hidden', 'true');
+        else {
+          const range = timelineRange({ ...span, endsAtMidnight: endAt === dayEnd });
+          block.type = 'button';
+          block.dataset.compareKey = `${kind}-span-${startAt}-${index}`;
+          block.title = `${name} · ${range}`;
+          block.setAttribute('aria-label', block.title);
+          block.append(element('strong', '', name), element('span', '', range));
+          block.addEventListener('click', () => showComparisonDetails(kind, range, [span], dayEnd));
+        }
+        lane.append(block);
+      }
+      return lane;
+    }
+
+    function renderUsageComparison(records, start, end) {
+      const period = byId('comparison-period').value;
+      const allDay = period === 'all';
+      const windowStart = allDay ? start : new Date(start).setHours(Number(period), 0, 0, 0);
+      const windowEnd = allDay ? end : new Date(start).setHours(Number(period) + 6, 0, 0, 0);
+      const focusRecords = timelineRecords(new Date(windowStart), new Date(windowEnd));
+      const { groups, recordKeys } = reportGroups(focusRecords);
+      const focus = focusRecords.flatMap((record) => record.timelineSpans.map(({ startAt, endAt }) => ({
+        name: groups.get(recordKeys.get(record)).label, startAt, endAt, estimated: record.estimated
+      }))).sort((a, b) => a.startAt - b.startAt || b.endAt - a.endAt);
+      const deviceRecords = usageInRange(records, windowStart, windowEnd);
+      const device = deviceRecords.map(({ app, name, start, end }) => ({
+        app, name, startAt: start, endAt: end
+      }));
+      byId('compare-focus-total').textContent = durationText(totalDuration(focusRecords));
+      byId('compare-device-total').textContent = durationText(totalDuration(groupUsageSessions(deviceRecords)));
+      const chart = byId('comparison-timeline');
+      byId('usage-compare-hint').hidden = focus.length === 0 && device.length === 0;
+      if (!focus.length && !device.length) {
+        chart.replaceChildren(element('p', 'empty', tr('这个时段还没有专注或设备用时记录。', 'No focus or device activity in this time range.')));
+        return;
+      }
+      const hour = 60 * MINUTE;
+      const first = Math.min(focus[0]?.startAt ?? end, device[0]?.startAt ?? end);
+      const last = [...focus, ...device].reduce((latest, { endAt }) => Math.max(latest, endAt), first);
+      const hourStart = (time) => start + Math.floor((time - start) / hour) * hour;
+      const from = allDay ? Math.min(hourStart(first), end - 2 * hour) : windowStart;
+      const to = allDay ? Math.min(end, Math.max(from + 2 * hour, hourStart(last - 1) + hour)) : windowEnd;
+      const height = 84 * (to - from) / hour;
+      const axis = element('div', 'timeline-axis');
+      axis.style.setProperty('--timeline-height', height);
+      for (let tick = from; tick <= to; tick += hour) {
+        const mark = element('div', 'timeline-tick', tick === end ? '24:00' : clockDate.format(tick));
+        mark.style.setProperty('--timeline-top', `${100 * (tick - from) / (to - from)}%`);
+        mark.setAttribute('aria-hidden', 'true');
+        axis.append(mark);
+      }
+      const tracks = element('div', 'compare-lanes');
+      tracks.append(buildComparisonLane('focus', focus, from, to, end, height),
+        buildComparisonLane('app', device, from, to, end, height));
+      axis.append(tracks);
+      const plot = element('div', 'timeline');
+      plot.append(axis);
+      if (focusRecords.some(({ estimated }) => estimated)) {
+        plot.append(element('p', 'timeline-note', tr('虚线表示从旧记录时长推算的专注时段。', 'Dashed blocks show estimated times from older sessions.')));
+      }
+      const focusedKey = document.activeElement?.dataset.compareKey;
+      chart.replaceChildren(plot);
+      if (focusedKey) chart.querySelector(`[data-compare-key="${CSS.escape(focusedKey)}"]`)?.focus({ preventScroll: true });
+    }
+
     function drawUsageTrack(track, records, colors, from, to) {
       const percent = (milliseconds) => `${100 * milliseconds / (to - from)}%`;
       track.replaceChildren(...records.map(({ app, start, end }) => {
@@ -4110,6 +4324,15 @@
       if (!usageDay) return;
       const { start, end } = usageDay;
       const recorded = usageInRange(usageDay.sessions, start, end).sort((a, b) => a.start - b.start);
+      const compare = usageView === 'compare';
+      byId('usage-view-overview').setAttribute('aria-pressed', !compare);
+      byId('usage-view-compare').setAttribute('aria-pressed', compare);
+      byId('usage-overview').hidden = compare;
+      byId('usage-compare').hidden = !compare;
+      if (compare) {
+        renderUsageComparison(recorded, start, end);
+        return;
+      }
       const daySessions = groupUsageSessions(recorded);
       const apps = new Map();
       for (const session of daySessions) {
@@ -4169,6 +4392,7 @@
     function changeUsageDay(delta) {
       usageOffset = Math.min(6, Math.max(0, usageOffset + delta));
       usageDay = null;
+      byId('usage-data').hidden = true;
       usageApp = undefined;
       usageHour = undefined;
       refreshUsage();
@@ -4179,6 +4403,14 @@
     byId('nav-usage').addEventListener('click', () => changeView('usage'));
     byId('previous-usage-day').addEventListener('click', () => changeUsageDay(1));
     byId('next-usage-day').addEventListener('click', () => changeUsageDay(-1));
+    for (const mode of ['overview', 'compare']) {
+      byId(`usage-view-${mode}`).addEventListener('click', () => {
+        if (usageView === mode) return;
+        usageView = mode;
+        renderUsageDay();
+      });
+    }
+    byId('comparison-period').addEventListener('change', renderUsageDay);
     const activeUsageHour = () => Number(byId('usage-hours').dataset.activeHour);
     byId('previous-usage-hour').addEventListener('click', () => setUsageHour(activeUsageHour() - 1));
     byId('next-usage-hour').addEventListener('click', () => setUsageHour(activeUsageHour() + 1));
