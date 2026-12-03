@@ -369,7 +369,7 @@
       border-color: color-mix(in srgb, var(--accent) 34%, transparent);
       background: color-mix(in srgb, var(--accent) 7%, var(--deep));
     }
-    :is(.task-row, .folder-row).selected {
+    .task-row.selected {
       border-color: color-mix(in srgb, var(--accent) 59%, transparent);
       background: color-mix(in srgb, var(--accent) 17%, var(--deep));
     }
@@ -1386,6 +1386,7 @@
     const LEGACY_STORAGE_KEY = 'yike-focus-v1';
     const BACKUP_FORMAT = 'yike-focus-backup';
     const BACKUP_LIMIT = 8 * 1024 * 1024;
+    const RING_LABEL_LIMIT = 6;
     const SYNC_SERVICE = 'e1f2681c-bbe8-4819-882b-840940451fe0';
     const SYNC_MAGIC = 0x59494b31;
     const MINUTE = 60_000;
@@ -1543,7 +1544,8 @@
           const folders = saved.folders ?? [];
           const ids = new Set([...saved.tasks, ...folders].map(({ id }) => id));
           const order = [...new Set([...(saved.taskOrder ?? []).filter((id) => ids.has(id)), ...ids])];
-          return { ...saved, version: 2, folders, taskOrder: order, settings, timer: { kind: 'countdown', ...saved.timer } };
+          const selectedId = saved.tasks.some(({ id }) => id === saved.selectedId) ? saved.selectedId : null;
+          return { ...saved, version: 2, folders, taskOrder: order, selectedId, settings, timer: { kind: 'countdown', ...saved.timer } };
         }
       } catch {
         canSave = false;
@@ -1788,7 +1790,7 @@
       const { status, mode, id, resumedAt, elapsed, endAt, duration, remaining } = state.timer;
       const countingUp = isCountUpFocus();
       const rest = mode !== 'focus';
-      const taskName = rest ? null : selectedTarget()?.name;
+      const taskName = rest ? null : selectedTask()?.name;
       const nextBreak = nextCountdownBreak();
       nativeTimer.updateTimer(JSON.stringify({
         id, status: state.breakAlert?.mode === 'focus' ? 'waiting' : status,
@@ -1828,13 +1830,13 @@
       return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
     }
 
-    function selectedTarget() {
-      return state.tasks.find(({ id }) => id === state.selectedId) ?? state.folders.find(({ id }) => id === state.selectedId);
+    function selectedTask() {
+      return state.tasks.find(({ id }) => id === state.selectedId);
     }
 
     function sessionAssignment(id) {
       const task = state.tasks.find((entry) => entry.id === id);
-      const folder = state.folders.find((entry) => entry.id === (task ? task.folderId : id));
+      const folder = state.folders.find((entry) => entry.id === task?.folderId);
       return { taskId: task?.id ?? null, taskName: task?.name ?? null, folderId: folder?.id ?? null, folderName: folder?.name ?? null };
     }
 
@@ -1923,14 +1925,12 @@
       toggle.setAttribute('aria-controls', `folder-${folder.id}`);
       const title = element('button', 'folder-name');
       title.type = 'button';
-      title.dataset.focusFolder = folder.id;
-      title.title = tr(`为「${folder.name}」计时`, `Time “${folder.name}”`);
+      title.dataset.editFolder = folder.id;
+      title.title = tr('编辑文件夹', 'Edit folder');
       title.append(taskIcon('folder-icon'), element('span', '', folder.name));
-      const edit = taskButton('edit', tr(`编辑文件夹 ${folder.name}`, `Edit folder ${folder.name}`));
-      edit.dataset.editFolder = folder.id;
       const add = taskButton('plus', tr(`在 ${folder.name} 新建任务`, `Add a task to ${folder.name}`));
       add.dataset.folderAdd = folder.id;
-      row.append(art, toggle, title, edit, taskGrip(folder.name), add);
+      row.append(art, toggle, title, taskGrip(folder.name), add);
       const contents = element('div', 'folder-contents');
       contents.id = `folder-${folder.id}`;
       const clip = element('div', 'folder-clip');
@@ -2042,8 +2042,8 @@
     }
 
     function renderSelection() {
-      for (const button of byId('tasks').querySelectorAll('[data-select-task], [data-focus-folder]')) {
-        const selected = (button.dataset.selectTask ?? button.dataset.focusFolder) === state.selectedId;
+      for (const button of byId('tasks').querySelectorAll('[data-select-task]')) {
+        const selected = button.dataset.selectTask === state.selectedId;
         button.setAttribute('aria-pressed', selected);
         button.parentElement.classList.toggle('selected', selected);
       }
@@ -2212,7 +2212,7 @@
         button.hidden = phase !== 'focus' && (countup ? phase !== 'rest' : phase === 'rest');
         button.setAttribute('aria-pressed', phase === mode);
       }
-      const focusName = selectedTarget()?.name;
+      const focusName = selectedTask()?.name;
       const phaseLabel = byId('phase-label');
       phaseLabel.textContent = mode === 'focus' ? focusName ?? tr('自由专注', 'Free focus') : tr(`${modeNames[mode]}时间`, modeNames[mode]);
       phaseLabel.title = mode === 'focus' ? focusName ?? '' : '';
@@ -2550,7 +2550,7 @@
       if (finished.mode === 'focus') {
         const { id, kind } = finished;
         const assignment = sessionAssignment(state.selectedId);
-        const focusName = assignment.taskName ?? assignment.folderName;
+        const focusName = assignment.taskName;
         const duration = countingUp ? elapsedTime(now) : early ? finished.duration - remainingTime(now) : finished.duration;
         if (duration > 0) {
           const endAt = correctedEndAt ?? (early ? now : finished.endAt);
@@ -2924,12 +2924,12 @@
       const [task] = state.tasks.splice(index, 1);
       state.taskOrder = state.taskOrder.filter((id) => id !== task.id);
       playButtonClick(true);
-      const { folderId, folderName } = sessionAssignment(task.folderId);
+      const folder = state.folders.find(({ id }) => id === task.folderId);
       for (const record of state.records) {
         if (record.taskId !== task.id) continue;
         if (record.taskName !== task.name) record.reportTaskName = task.name;
-        record.folderId = folderId;
-        record.folderName = folderName;
+        record.folderId = folder?.id ?? null;
+        record.folderName = folder?.name ?? null;
       }
       if (state.selectedId === task.id) state.selectedId = null;
       saveState();
@@ -2940,10 +2940,11 @@
     }
 
     function chooseTask(id, toggle = true) {
+      if (id !== null && !state.tasks.some((task) => task.id === id)) return;
       settleTimer();
       if (state.breakAlert?.mode === 'focus') return;
       state.selectedId = toggle && state.selectedId === id ? null : id;
-      const task = selectedTarget();
+      const task = selectedTask();
       saveState();
       renderSelection();
       renderTimer();
@@ -2951,20 +2952,12 @@
       showToast(task ? tr(`已选择「${task.name}」。`, `Selected “${task.name}”.`) : tr('已取消选择任务。', 'Task deselected.'));
     }
 
-    function focusFolder(folderId) {
-      chooseTask(folderId, false);
-      if (state.breakAlert || state.timer.status !== 'idle') return;
-      if (state.timer.mode !== 'focus') state.timer = timerForPhase('focus', state.timer.kind);
-      toggleTimer();
-    }
-
     function openTaskPicker() {
-      const tasks = new Map([...state.tasks, ...state.folders].map((task) => [task.id, task]));
+      const tasks = new Map(state.tasks.map((task) => [task.id, task]));
       const recent = new Set(tasks.has(state.selectedId) ? [state.selectedId] : []);
       for (let index = state.records.length - 1; index >= 0 && recent.size < tasks.size; index--) {
-        const { taskId, folderId } = state.records[index];
-        const targetId = taskId ?? folderId;
-        if (tasks.has(targetId)) recent.add(targetId);
+        const { taskId } = state.records[index];
+        if (tasks.has(taskId)) recent.add(taskId);
       }
       const ordered = [...new Set([...recent, ...tasks.keys()])].map((id) => tasks.get(id)).filter(Boolean);
       const list = byId('task-picker-list');
@@ -2972,7 +2965,6 @@
       list.replaceChildren();
       for (const task of [...ordered, { id: null, name: tr('自由专注', 'Free focus') }]) {
         const button = element('button', 'soft-button', task.name);
-        if (state.folders.includes(task)) button.prepend(taskIcon('folder-icon'));
         button.type = 'button';
         button.setAttribute('aria-pressed', state.selectedId === task.id);
         button.addEventListener('click', () => {
@@ -3002,15 +2994,8 @@
       const choice = byId('assign-choice');
       choice.replaceChildren(new Option(tr('新建任务', 'Create a new task'), ''));
       for (const task of state.tasks) choice.add(new Option(task.name, task.id));
-      if (state.folders.length) {
-        const group = element('optgroup');
-        group.label = tr('文件夹', 'Folders');
-        for (const folder of state.folders) group.append(new Option(folder.name, folder.id));
-        choice.append(group);
-      }
       if (assigned) choice.add(new Option(tr('不关联任务', 'No task'), '__unassigned'));
       if (state.tasks.some(({ id }) => id === record.taskId)) choice.value = record.taskId;
-      if (!record.taskId && !record.taskName && state.folders.some(({ id }) => id === record.folderId)) choice.value = record.folderId;
       byId('assign-name').value = '';
       byId('assign-name').setCustomValidity('');
       updateAssignChoice();
@@ -3156,10 +3141,10 @@
 
     function circularGroups(entries) {
       const populated = entries.filter(([, group]) => group.duration > 0);
-      const visible = populated.length > 6 ? populated.slice(0, 5) : populated;
+      const visible = populated.length > RING_LABEL_LIMIT ? populated.slice(0, RING_LABEL_LIMIT - 1) : populated;
       const slices = visible.map(([key, group]) => ({ names: [key], label: group.label ?? key ?? unassigned(), duration: group.duration }));
-      if (populated.length > 6) {
-        const remaining = populated.slice(5);
+      if (populated.length > RING_LABEL_LIMIT) {
+        const remaining = populated.slice(RING_LABEL_LIMIT - 1);
         slices.push({
           names: remaining.map(([name]) => name),
           label: tr('其他任务', 'Other tasks'),
@@ -3537,17 +3522,45 @@
         group.count++;
         recordKeys.set(record, key);
       }
+      return { groups, recordKeys };
+    }
+
+    function compactRingGroups(groups) {
+      const rows = new Map(groups);
       const summaries = new Map();
-      for (const [key, group] of groups) {
-        if (!group.folder) continue;
-        const folderKey = `folder:${group.folder.id}`;
-        if (!summaries.has(folderKey)) summaries.set(folderKey, { label: group.folder.name, folder: group.folder, keys: [], duration: 0, count: 0 });
-        const summary = summaries.get(folderKey);
-        summary.keys.push(key);
-        summary.duration += group.duration;
-        summary.count += group.count;
+      const chartKeys = new Map();
+      const populated = [...groups].filter(([, group]) => group.duration > 0);
+      let extra = populated.length - RING_LABEL_LIMIT;
+      if (extra <= 0) return { rows, summaries, chartKeys };
+
+      const folders = new Map();
+      for (const entry of populated) {
+        const { folder, direct } = entry[1];
+        if (!folder || direct) continue;
+        if (!folders.has(folder)) folders.set(folder, []);
+        folders.get(folder).push(entry);
       }
-      return { groups, summaries, recordKeys };
+      const candidates = [...folders].filter(([, entries]) => entries.length > 1);
+      for (const [, entries] of candidates) entries.sort(([, a], [, b]) => a.duration - b.duration);
+      // Use fewer folders to keep more tasks visible, and keep longer tasks visible within them.
+      candidates.sort(([, a], [, b]) => b.length - a.length
+        || a[0][1].duration + a[1][1].duration - b[0][1].duration - b[1][1].duration);
+      for (const [folder, entries] of candidates) {
+        const folderKey = `folder:${folder.id}`;
+        const summary = { label: folder.name, folder, keys: [], duration: 0, count: 0 };
+        for (const [key, group] of entries.slice(0, extra + 1)) {
+          summary.keys.push(key);
+          summary.duration += group.duration;
+          summary.count += group.count;
+          rows.delete(key);
+          chartKeys.set(key, folderKey);
+        }
+        summaries.set(folderKey, summary);
+        rows.set(folderKey, summary);
+        extra -= summary.keys.length - 1;
+        if (extra === 0) break;
+      }
+      return { rows, summaries, chartKeys };
     }
 
     function renderReport() {
@@ -3563,7 +3576,7 @@
       const records = isTimeline
         ? timelineRecords(start, end).sort((a, b) => b.timelineSpans.at(-1).endAt - a.timelineSpans.at(-1).endAt)
         : recordsWithin(start, end).sort((a, b) => b.endAt - a.endAt);
-      const { groups, summaries, recordKeys } = reportGroups(records);
+      const { groups, recordKeys } = reportGroups(records);
       const keyFor = (record) => recordKeys.get(record);
       const nameFor = (record) => groups.get(keyFor(record)).label;
       byId('report-duration').textContent = durationText(totalDuration(records));
@@ -3588,22 +3601,12 @@
         ? tr('暂停期间留白，跨午夜的专注分到两天。', 'Pauses appear as gaps. Sessions across midnight are split by day.')
         : tr('按结束时间归档。提前结束的专注按实际时长计入报告。', 'Reports use the finish time and include time spent on sessions ended early.');
       const byDuration = ([, a], [, b]) => b.duration - a.duration;
-      const rows = new Map();
-      const chartGroups = new Map();
-      const chartKeys = new Map();
-      for (const [key, group] of groups) {
-        const folderKey = group.folder ? `folder:${group.folder.id}` : null;
-        const summary = summaries.get(folderKey);
-        const grouped = summary?.keys.length > 1;
-        rows.set(grouped ? folderKey : key, grouped ? summary : group);
-        const collapsed = grouped && !expandedReportFolders.has(group.folder.id);
-        const chartKey = collapsed ? folderKey : key;
-        chartKeys.set(key, chartKey);
-        chartGroups.set(chartKey, collapsed ? summary : group);
-      }
-      const slices = chartType === 'ring' || isTimeline ? circularGroups([...chartGroups].sort(byDuration)) : [];
+      const { rows, summaries, chartKeys } = chartType === 'ring' ? compactRingGroups(groups)
+        : { rows: groups, summaries: new Map(), chartKeys: new Map() };
+      const slices = chartType === 'ring' || isTimeline ? circularGroups([...rows].sort(byDuration)) : [];
       const colors = new Map(slices.flatMap(({ names, color }) => names.map((key) => [key, color])));
-      const colorFor = (record) => colors.get(chartKeys.get(keyFor(record)));
+      const colorForKey = (key) => colors.get(chartKeys.get(key) ?? key);
+      const colorFor = (record) => colorForKey(keyFor(record));
       renderChart(chartType, records, start, end, slices, nameFor, colorFor);
       const taskButtons = new Map();
       const sliceFilters = slices.map(({ names }) => names.length === 1 ? names[0] : names);
@@ -3656,47 +3659,46 @@
       });
       const breakdown = byId('breakdown');
       breakdown.replaceChildren();
-      const makeRow = (key, group, nested = false) => {
+      const makeRow = (key, group) => {
         const button = element('button', 'report-task-button');
         button.type = 'button';
-        button.title = group.keys ? tr('查看文件夹的专注记录', 'View sessions for this folder')
+        button.title = group.keys ? tr('查看合并任务的专注记录', 'View sessions for grouped tasks')
           : tr('查看任务的专注记录', 'View sessions for this task');
         button.setAttribute('aria-controls', 'history-section');
         button.addEventListener('click', () => applyTaskFilter(reportTaskFilter === key ? undefined : key));
         taskButtons.set(key, button);
-        const name = nested && group.direct ? tr('文件夹直接计时', 'Folder sessions') : group.label;
         const detail = group.keys ? tr(`${group.keys.length} 项 · ${sessions(group.count)}`, `${countLabel(group.keys.length, 'item')} · ${sessions(group.count)}`)
           : sessions(group.count);
-        return reportRow(name, detail, group.duration, button, colors.get(group.keys ? key : chartKeys.get(key)));
+        return reportRow(group.label, detail, group.duration, button, colorForKey(key));
       };
       for (const [index, [key, group]] of [...rows].sort(byDuration).entries()) {
         const row = makeRow(key, group);
         if (group.keys) {
           const { id, name } = group.folder;
-          const expanded = expandedReportFolders.has(id);
-          const toggle = taskButton('folder-chevron', expanded ? tr(`折叠 ${name}`, `Collapse ${name}`) : tr(`展开 ${name}`, `Expand ${name}`));
-          toggle.id = `report-folder-toggle-${id}`;
-          toggle.setAttribute('aria-expanded', expanded);
-          toggle.setAttribute('aria-controls', `report-folder-items-${id}`);
-          toggle.addEventListener('click', () => {
-            if (expanded) expandedReportFolders.delete(id);
-            else expandedReportFolders.add(id);
-            renderReport();
-            byId(toggle.id)?.focus({ preventScroll: true });
-          });
-          const start = taskButton('play', tr(`为「${name}」计时`, `Time “${name}”`));
-          start.addEventListener('click', () => focusFolder(id));
           const header = element('div', 'report-folder-header');
           const select = row.firstElementChild;
           select.querySelector('.data-name').prepend(taskIcon('folder-icon'));
-          header.append(toggle, select, start);
           const items = element('ul', 'data-list report-folder-items');
           items.id = `report-folder-items-${id}`;
-          items.hidden = !expanded;
-          if (expanded) {
-            const children = group.keys.map((child) => [child, groups.get(child)]).sort(byDuration);
-            items.append(...children.map(([child, details]) => makeRow(child, details, true)));
-          }
+          const children = group.keys.map((child) => [child, groups.get(child)]).sort(byDuration);
+          items.append(...children.map(([child, details]) => makeRow(child, details)));
+          const toggle = taskButton('folder-chevron', '');
+          toggle.id = `report-folder-toggle-${id}`;
+          toggle.setAttribute('aria-controls', items.id);
+          const updateDisclosure = () => {
+            const expanded = expandedReportFolders.has(id);
+            items.hidden = !expanded;
+            toggle.setAttribute('aria-expanded', expanded);
+            toggle.title = expanded ? tr(`折叠 ${name}`, `Collapse ${name}`) : tr(`展开 ${name}`, `Expand ${name}`);
+            toggle.setAttribute('aria-label', toggle.title);
+          };
+          toggle.addEventListener('click', () => {
+            if (items.hidden) expandedReportFolders.add(id);
+            else expandedReportFolders.delete(id);
+            updateDisclosure();
+          });
+          updateDisclosure();
+          header.append(toggle, select);
           row.append(header, items);
         }
         if (chartType === 'ring') {
@@ -3802,7 +3804,7 @@
       const input = byId('assign-name');
       const choice = byId('assign-choice').value;
       let targetId = choice === '__unassigned' ? null : choice;
-      if (targetId && !state.tasks.some(({ id }) => id === targetId) && !state.folders.some(({ id }) => id === targetId)) {
+      if (targetId && !state.tasks.some(({ id }) => id === targetId)) {
         openAssignTask(record);
         return;
       }
@@ -3881,13 +3883,12 @@
       if (select) chooseTask(select.dataset.selectTask);
       const edit = event.target.closest('[data-edit-task]');
       if (edit) openTaskEditor(state.tasks.find((task) => task.id === edit.dataset.editTask));
-      const folderButton = event.target.closest('[data-toggle-folder], [data-edit-folder], [data-folder-add], [data-focus-folder]');
+      const folderButton = event.target.closest('[data-toggle-folder], [data-edit-folder], [data-folder-add]');
       if (!folderButton) return;
-      const { toggleFolder, editFolder, folderAdd, focusFolder: focusId } = folderButton.dataset;
-      const folder = state.folders.find((item) => item.id === (toggleFolder ?? editFolder ?? folderAdd ?? focusId));
+      const { toggleFolder, editFolder, folderAdd } = folderButton.dataset;
+      const folder = state.folders.find((item) => item.id === (toggleFolder ?? editFolder ?? folderAdd));
       if (!folder) return;
       if (editFolder) openFolderEditor(folder);
-      else if (focusId) focusFolder(folder.id);
       else if (folderAdd) openTaskEditor(undefined, folder.id);
       else {
         folder.collapsed = !folder.collapsed;
