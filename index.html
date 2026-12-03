@@ -262,6 +262,14 @@
       position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
       overflow: hidden; background: var(--canvas); color: var(--ink); transition: opacity .32s var(--ease);
     }
+    @supports (backdrop-filter: blur(1px)) {
+      .launch {
+        background:
+          radial-gradient(ellipse at 42% 28%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 62%),
+          color-mix(in srgb, var(--canvas) 66%, transparent);
+        backdrop-filter: blur(clamp(11px, 1.4vw, 16px)) saturate(1.08);
+      }
+    }
     :root:has(.launch:not([hidden])) { overflow: hidden; }
     .launch[data-finished] { opacity: 0; }
     .launch-lockup { display: grid; justify-items: center; gap: 16px; translate: 0 -2vh; }
