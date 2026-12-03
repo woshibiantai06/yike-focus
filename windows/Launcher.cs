@@ -40,6 +40,16 @@ internal static class Launcher
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length == 4 && args[0] == "--usage-host")
+        {
+            DeviceUsage.Run(args[1], args[2], args[3]);
+            return;
+        }
+        if (args.Length == 1 && args[0] == "--stop-usage")
+        {
+            DeviceUsage.Stop();
+            return;
+        }
         using (var opening = new Mutex(false, @"Local\YikeFocus.DesktopLauncher"))
         {
             try
@@ -53,7 +63,17 @@ internal static class Launcher
 
             try
             {
-                OpenOrActivate(args);
+                if (args.Length > 1 && args[0] == "--startup-on")
+                {
+                    string startupBrowser = args.Length > 2 && File.Exists(args[2]) ? args[2] : FindBrowser();
+                    DeviceUsage.SetStartup(true, Path.GetFullPath(args[1]), startupBrowser, Application.ExecutablePath);
+                }
+                else if (args.Length == 1 && args[0] == "--startup")
+                {
+                    string[] launchAtLogin = DeviceUsage.StartupArguments();
+                    if (launchAtLogin != null) OpenOrActivate(launchAtLogin);
+                }
+                else OpenOrActivate(args);
             }
             catch (Exception error)
             {
@@ -83,7 +103,12 @@ internal static class Launcher
             throw new FileNotFoundException("找不到一刻页面。请把启动器和 HTML 放在同一个文件夹。\nKeep the launcher next to the Yike HTML file.");
         }
         string browser = args.Length > 1 && File.Exists(args[1]) ? args[1] : FindBrowser();
-        using (Process.Start(new ProcessStartInfo(browser, "--app=\"" + new Uri(page).AbsoluteUri + "\"")))
+        var pageUrl = new UriBuilder(new Uri(page));
+        try { pageUrl.Fragment = DeviceUsage.Connect(page, browser, Application.ExecutablePath) ?? ""; }
+        catch (IOException) {}
+        catch (UnauthorizedAccessException) {}
+        catch (System.ComponentModel.Win32Exception) {}
+        using (Process.Start(new ProcessStartInfo(browser, "--app=" + DeviceUsage.Quote(pageUrl.Uri.AbsoluteUri))))
         {
             var elapsed = Stopwatch.StartNew();
             while (elapsed.Elapsed.TotalSeconds < 12 && FindYikeWindow() == IntPtr.Zero)

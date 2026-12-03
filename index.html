@@ -260,44 +260,26 @@
     }
     .launch {
       position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
-      overflow: hidden; background: #a33948; transition: opacity .28s var(--ease);
+      overflow: hidden; background: var(--canvas); color: var(--ink); transition: opacity .32s var(--ease);
     }
     :root:has(.launch:not([hidden])) { overflow: hidden; }
     .launch[data-finished] { opacity: 0; }
-    :root[data-custom-theme] .launch { background: var(--canvas); }
-    .launch-paper, .launch-film { position: absolute; inset: 0; width: 100%; height: 100%; }
-    .launch-wave {
-      transform-box: view-box; transform: translateY(114%);
+    .launch-lockup { display: grid; justify-items: center; gap: 16px; translate: 0 -2vh; }
+    .launch-mark { width: 75px; height: 75px; color: var(--accent); opacity: 0; }
+    .launch-name { font-size: 23px; font-weight: 800; letter-spacing: .15em; text-indent: .15em; opacity: 0; }
+    .launch[data-animating] .launch-mark { animation: launch-reveal .48s var(--ease) both; }
+    .launch[data-animating] .launch-name { animation: launch-reveal .58s var(--ease) .38s both; }
+    .launch-arc { stroke-dasharray: 76 100; stroke-dashoffset: 76; }
+    .launch-dot { transform-origin: 40px 40px; opacity: 0; }
+    .launch[data-animating] .launch-arc { animation: launch-trace 1.05s cubic-bezier(.35, .03, .23, 1) both; }
+    .launch[data-animating] .launch-dot { animation: launch-orbit 1.05s cubic-bezier(.35, .03, .23, 1) both; }
+    @keyframes launch-trace { to { stroke-dashoffset: 0; } }
+    @keyframes launch-orbit {
+      0% { opacity: 0; transform: rotate(0); }
+      14% { opacity: 1; }
+      100% { opacity: 1; transform: rotate(273.6deg); }
     }
-    .launch[data-washing] .launch-wave {
-      animation: launch-wash .70s cubic-bezier(.48, .10, .53, .94) both;
-    }
-    .launch-film {
-      display: grid; place-items: center; opacity: 0; transition: opacity .12s ease-out;
-      background: linear-gradient(111deg, #fff0cf 22%, #fdead0 48%, #f7dcb5 78%);
-    }
-    .launch[data-playing] .launch-film { opacity: 1; }
-    .launch-video {
-      display: block; width: min(100%, 56.21dvh); height: 100%; object-fit: cover;
-    }
-    .launch-sound {
-      position: absolute; inset-inline: 0; bottom: max(20px, env(safe-area-inset-bottom)); margin-inline: auto; width: max-content;
-      display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 15px;
-      border: 1px solid #f7e2d794; border-radius: 999px; color: #fff9ef; background: #5c2929;
-      font-size: .84rem; font-weight: 600; pointer-events: auto;
-      transition: background .2s ease;
-    }
-    .launch-sound:hover { background: #71343a; }
-    .launch-sound svg { width: 16px; height: 16px; }
-    @media (min-aspect-ratio: 480/854) {
-      .launch-video { mask-image: linear-gradient(to right, transparent, black 13%, black 87%, transparent); }
-    }
-    @keyframes launch-wash {
-      0%, 11% { transform: translateY(114%); }
-      78% { transform: translateY(-38%); }
-      90% { transform: translateY(-29%); }
-      100% { transform: translateY(-34%); }
-    }
+    @keyframes launch-reveal { from { opacity: 0; transform: translateY(7px) scale(.96); } to { opacity: 1; transform: none; } }
     .shell { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); min-height: 100dvh; transition: grid-template-columns .5s var(--ease); }
     .shell[data-collapsed="true"] { grid-template-columns: 0px minmax(0, 1fr); }
     :root:not([data-ready]) .shell { transition: none; }
@@ -326,7 +308,7 @@
     .nav button[aria-current="page"] { background: var(--soft); border-color: var(--outline); color: var(--ink); font-weight: 750; }
     .nav button[aria-current="page"]::after { content: ""; margin-left: auto; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
     .task-pane { border-top: 1px solid var(--outline); padding-top: 18px; }
-    [data-view="report"] .task-pane { display: none; }
+    [data-view]:not([data-view="timer"]) .task-pane { display: none; }
     .task-heading { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding-left: 6px; margin-bottom: 11px; }
     .task-heading h2 { font-size: 14px; }
     .task-heading-actions { display: flex; gap: 5px; }
@@ -809,6 +791,34 @@
     .timeline-block[data-small] > * { display: none; }
     .timeline[data-filtered] .timeline-block[aria-pressed="false"] { opacity: .45; }
     .timeline-note { padding-top: 4px; font-size: 11px; color: var(--muted); line-height: 1.55; }
+    .usage-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 13px; }
+    .usage-actions .range { margin-inline-start: auto; }
+    .usage-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .usage-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); }
+    .usage-summary .overview-card { min-height: 83px; }
+    .usage-track { height: 27px; position: relative; border-radius: 9px; overflow: hidden; background: var(--softer); margin-top: 15px; }
+    .usage-track::before {
+      position: absolute; inset: 0; content: ""; pointer-events: none;
+      background: repeating-linear-gradient(to right, var(--outline) 0 1px, transparent 1px 25%);
+    }
+    .usage-span { position: absolute; top: 4px; bottom: 4px; min-width: 1px; border-radius: 3px; background: var(--slice-color); }
+    .usage-span[data-muted] { opacity: .22; }
+    .usage-axis { position: relative; min-height: 15px; font-size: 11px; color: var(--muted); margin-top: 7px; font-variant-numeric: tabular-nums; }
+    .usage-axis span { position: absolute; translate: -50% 0; white-space: nowrap; }
+    .usage-axis span:first-child { translate: none; }
+    .usage-axis span:last-child { translate: -100% 0; }
+    #usage-setup .soft-button { margin-top: 8px; }
+    .usage-app .data-labels { position: relative; }
+    .usage-app .data-labels::after {
+      content: ""; display: block; width: var(--usage-share); border-radius: 9px; height: 3px; margin-top: 5px;
+      background: var(--slice-color); opacity: .7;
+    }
+    #usage-sessions { max-height: 435px; overflow-y: auto; scrollbar-width: thin; }
+    @media (max-width: 460px) {
+      .usage-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .usage-actions .range { margin-inline-start: 0; }
+      .usage-status { flex-basis: 100%; }
+    }
     .data-list { display: grid; list-style: none; margin: 10px 0 0; padding: 0; }
     .data-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--outline); font-size: 13px; }
     .data-labels { min-width: 0; }
@@ -860,14 +870,54 @@
     dialog .delete-confirm { background: #a33948; }
     dialog .delete-confirm:hover { background: #872c3c; }
     #delete-task-detail { overflow-wrap: anywhere; }
+    .settings-section { display: grid; gap: 10px; padding-block: 14px; border-top: 1px solid var(--outline); }
+    .settings-section h3 { color: var(--muted); font-size: 12px; font-weight: 800; margin: 0; }
+    .settings-section .field, .settings-section .check-field { margin: 0; }
     .settings-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
     .settings-fields[data-single="true"] { grid-template-columns: minmax(0, 140px); }
     .settings-fields .field { margin-top: 0; }
-    .check-field { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 12px; }
-    .check-field input { width: 17px; height: 17px; accent-color: var(--button-ink); }
-    .language-field { margin-bottom: 12px; }
-    .field select { font: inherit; color: var(--ink); padding: 8px 10px; border: 1px solid var(--outline); border-radius: 10px; background: #fffaf8; }
-    #settings-dialog { max-height: calc(100dvh - 28px); overflow-y: auto; }
+    .check-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; font-size: 13px; cursor: pointer; }
+    .check-field input {
+      appearance: none; order: 1; flex: 0 0 auto; width: 36px; height: 22px; margin: 0;
+      border: 1px solid var(--outline); border-radius: 999px; background: var(--softer);
+      display: grid; align-items: center; transition: background .2s, border-color .2s;
+    }
+    .check-field input::before {
+      content: ""; width: 14px; height: 14px; margin-inline-start: 3px; border-radius: 50%;
+      background: var(--muted); transition: transform .23s var(--ease), background .2s;
+    }
+    .check-field input:checked { background: var(--accent); border-color: transparent; }
+    .check-field input:checked::before { transform: translateX(14px); background: var(--selected-ink, #fffaf7); }
+    .check-field input:disabled { opacity: .45; }
+    .field select {
+      appearance: none; width: 100%; min-height: 42px; font: inherit; color: var(--ink); padding: 8px 33px 8px 12px;
+      border: 1px solid var(--outline); border-radius: 12px; background-color: var(--softer);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' fill='none' stroke='%2397808f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      background-position: right 11px center; background-size: 14px; background-repeat: no-repeat;
+      transition: border-color .2s, background-color .2s; cursor: pointer;
+    }
+    .field select:hover { border-color: var(--accent); }
+    .field select option { background: var(--wash, #fffaf7); color: var(--ink); }
+    @supports (appearance: base-select) {
+      @media (pointer: fine) {
+        .field select, .field select::picker(select) { appearance: base-select; }
+        .field select { background-image: none; padding-inline-end: 12px; }
+        .field select::picker-icon { color: var(--muted); transition: rotate .2s var(--ease); }
+        .field select:open::picker-icon { rotate: 180deg; }
+        .field select::picker(select) {
+          margin-block: 5px; border: 1px solid var(--outline); padding: 4px; border-radius: 13px;
+          font-size: 13px; color: var(--ink); background: var(--wash, #fffaf7); box-shadow: 0 10px 28px #210d2933;
+        }
+        .field select option { border-radius: 8px; padding: 7px 9px; }
+        .field select option:is(:hover, :focus-visible, :checked) { background: var(--softer); }
+        .field select option::checkmark { color: var(--accent); }
+      }
+    }
+    #settings-dialog { max-height: calc(100dvh - 28px); overflow-y: auto; overscroll-behavior: contain; }
+    #settings-dialog .dialog-actions {
+      position: sticky; bottom: -23px; z-index: 2; margin: 0 -23px -23px; padding: 11px 23px 13px;
+      border-top: 1px solid var(--outline); background: var(--wash);
+    }
     :root[data-custom-theme] dialog:not(#break-alarm) {
       color-scheme: inherit;
       --ink: inherit; --muted: inherit; --outline: inherit; --softer: inherit; --accent: inherit;
@@ -879,8 +929,8 @@
     :root[data-custom-theme] dialog:not(#break-alarm) .primary:hover:not(.delete-confirm) {
       background: color-mix(in srgb, var(--accent), var(--canvas) 15%);
     }
-    :root[data-custom-theme] .field select { background: var(--canvas); }
-    :root[data-custom-theme] .check-field input { accent-color: var(--accent); }
+    dialog:not(#break-alarm) { --wash: #fffaf7; }
+    :root[data-custom-theme] dialog:not(#break-alarm) { --wash: inherit; }
     :root[data-custom-theme] dialog .delete-button { color: var(--ink); }
     #break-alarm {
       --alarm-color: #255c85; --alarm-light: #396e96; --alarm-ink: #e6f7ff;
@@ -903,7 +953,7 @@
     }
     :root[data-custom-theme] #break-alarm .primary { color: var(--selected-ink, var(--button-ink)); background: var(--accent); }
     :root[data-custom-theme] #break-alarm .soft-button { color: var(--ink); background: var(--soft); border-color: var(--outline); }
-    .finish-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 10px; margin-top: 14px; }
+    .finish-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 10px; }
     .picker-list { display: grid; gap: 5px; max-height: min(50dvh, 350px); overflow-y: auto; padding: 3px; }
     .picker-list button { padding: 9px 12px; text-align: start; overflow-wrap: anywhere; }
     .picker-list button[aria-pressed="true"] { border-color: var(--accent); }
@@ -956,6 +1006,8 @@
     [data-collapsed="true"] .ico.sidebar-icon::after { left: 9px; }
     .ico.tasks-icon::after { content: ""; position: absolute; width: 6px; height: 3px; top: 4px; left: 3.5px; border: solid currentColor; border-width: 1px 0; }
     .ico.chart-icon { border: solid currentColor; border-width: 0 0 1.5px 1.5px; border-radius: 0 0 2px; }
+    .ico.usage-icon { border: 1.5px solid currentColor; border-radius: 5px; }
+    .ico.usage-icon::after { content: ""; position: absolute; inset: 3px 4px auto; height: 5px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; }
     .ico.chart-icon::after { content: ""; position: absolute; inset: 1px 0 2px 3px; background: currentColor; clip-path: polygon(0 64%, 20% 64%, 20% 100%, 39% 100%, 39% 41%, 60% 41%, 60% 100%, 79% 100%, 79% 12%, 100% 12%, 100% 100%, 0 100%); }
     .ico.settings::before, .ico.settings::after { content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 2px; border-radius: 1px; background: currentColor; box-shadow: 0 6px 0 currentColor; }
     .ico.settings::after { width: 3px; height: 5px; left: 4px; top: 2.5px; box-shadow: 5px 6px 0 currentColor; }
@@ -1067,26 +1119,15 @@
 </head>
 <body>
   <div class="desktop-cloth" id="desktop-cloth" aria-hidden="true" hidden><div class="cloth-contact"></div></div>
-  <div class="launch" id="launch">
-    <svg class="launch-paper" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="launch-cream" x1="0%" y1="0%" x2="100%" y2="46%">
-          <stop stop-color="#fff0cf"/><stop offset=".50" stop-color="#fdead0"/><stop offset="1" stop-color="#f7dcb5"/>
-        </linearGradient>
-      </defs>
-      <path class="launch-wave" fill="#f9d5a8" d="M-45 61C118-66 247-26 412 71S767 227 1045 112V2400H-45Z"/>
-      <path class="launch-wave" id="launch-wave" fill="url(#launch-cream)" d="M-45 78C118-49 247-9 412 88S767 244 1045 129V2400H-45Z"/>
-    </svg>
-    <div class="launch-film" aria-hidden="true">
-      <video class="launch-video" id="launch-video" src="assets/launch.mp4" playsinline preload="auto" tabindex="-1"></video>
-    </div>
-    <audio id="launch-wave-sound" src="assets/launch-wave.wav" preload="auto"></audio>
-    <button class="launch-sound" type="button" id="enable-launch-sound" hidden>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M4 9v6h4l5 4V5L8 9H4Z M16 9a4 4 0 0 1 0 6 M19 6a8 8 0 0 1 0 12"/>
+  <div class="launch" id="launch" aria-hidden="true">
+    <div class="launch-lockup">
+      <svg class="launch-mark" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="29" stroke="currentColor" opacity=".16"/>
+        <circle class="launch-arc" cx="40" cy="40" r="29" pathLength="100" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" transform="rotate(-90 40 40)"/>
+        <circle class="launch-dot" cx="40" cy="11" r="3.5" fill="currentColor"/>
       </svg>
-      有声播放
-    </button>
+      <span class="launch-name">一刻</span>
+    </div>
   </div>
   <div class="shell" id="shell" data-view="timer">
     <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
@@ -1100,6 +1141,7 @@
         <nav class="nav" aria-label="主导航">
           <button type="button" id="nav-timer" aria-current="page"><i class="ico tasks-icon" aria-hidden="true"></i>任务</button>
           <button type="button" id="nav-report"><i class="ico chart-icon" aria-hidden="true"></i>报告</button>
+          <button type="button" id="nav-usage"><i class="ico usage-icon" aria-hidden="true"></i>设备用时</button>
         </nav>
         <section class="task-pane" aria-labelledby="tasks-heading">
           <div class="task-heading">
@@ -1137,6 +1179,7 @@
                 <span id="countdown-name">倒计时</span><span id="countup-name">正向计时</span>
               </button>
               <span id="report-title" hidden>专注报告</span>
+              <span id="usage-title" hidden>设备用时</span>
             </h1>
           </div>
         </div>
@@ -1239,6 +1282,47 @@
         </section>
         <p class="report-footnote" id="report-footnote">按结束时间归档。提前结束的专注按实际时长计入报告。</p>
       </section>
+      <section id="usage-view" aria-labelledby="usage-title" hidden>
+        <div class="usage-actions">
+          <p id="usage-status" class="usage-status" role="status"></p>
+          <div class="range" id="usage-range">
+            <button type="button" class="icon-button small" id="previous-usage-day" aria-label="前一天"><i class="ico arrow prev" aria-hidden="true"></i></button>
+            <output id="usage-date"></output>
+            <button type="button" class="icon-button small" id="next-usage-day" aria-label="后一天"><i class="ico arrow" aria-hidden="true"></i></button>
+          </div>
+        </div>
+        <section class="report-card" id="usage-setup" hidden>
+          <h2 id="usage-setup-title"></h2>
+          <p class="report-subtitle" id="usage-setup-copy"></p>
+          <button type="button" class="soft-button" id="usage-action" hidden></button>
+        </section>
+        <div id="usage-data" hidden>
+          <div class="overview report-overview usage-summary">
+            <div class="overview-card"><p class="overview-label">应用用时</p><strong id="usage-total"></strong></div>
+            <div class="overview-card" id="usage-unlock-card" hidden><p class="overview-label">解锁次数</p><strong id="usage-unlocks"></strong></div>
+            <div class="overview-card"><p class="overview-label">使用过的应用</p><strong id="usage-app-count"></strong></div>
+          </div>
+          <section class="report-card" aria-labelledby="usage-timeline-title">
+            <h2 id="usage-timeline-title">一天的时间分布</h2>
+            <div class="usage-track" id="usage-track" aria-hidden="true"></div>
+            <div class="usage-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+          </section>
+          <section class="report-card" aria-labelledby="usage-apps-title">
+            <h2 id="usage-apps-title">按应用统计</h2>
+            <p class="empty" id="usage-empty">当天还没有可显示的应用记录。</p>
+            <ul class="data-list" id="usage-apps"></ul>
+          </section>
+          <section class="report-card" aria-labelledby="usage-sessions-title">
+            <div class="history-heading">
+              <h2 id="usage-sessions-title">使用时段</h2>
+              <button type="button" class="text-button" id="clear-usage-filter" hidden>查看全部</button>
+            </div>
+            <p class="report-subtitle" id="usage-filter" aria-live="polite" hidden></p>
+            <ul class="data-list" id="usage-sessions"></ul>
+          </section>
+          <p class="report-footnote" id="usage-footnote"></p>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -1293,31 +1377,40 @@
   </dialog>
   <dialog id="settings-dialog" aria-labelledby="settings-title">
     <form id="settings-form">
-      <div class="dialog-header"><h2 id="settings-title">计时设置</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
-      <button type="button" class="text-button" id="open-backup">备份与迁移</button>
-      <label class="field">外观主题
+      <div class="dialog-header"><h2 id="settings-title">设置</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+      <section class="settings-section" aria-label="界面">
+        <label class="field">外观主题
         <select id="app-theme">
           <option value="default">默认</option><option value="plum">夜紫</option><option value="paper">暖白</option>
           <option value="mint">薄荷</option><option value="ocean">深海</option><option value="apricot">杏茶</option>
         </select>
-      </label>
-      <p class="report-subtitle">每个阶段的时长（分钟）</p>
-      <div class="settings-fields" id="settings-fields">
+        </label>
+        <label class="field">语言 / Language
+          <select id="language"><option value="zh" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select>
+        </label>
+      </section>
+      <section class="settings-section" aria-label="计时设置">
+        <p class="report-subtitle">每个阶段的时长（分钟）</p>
+        <div class="settings-fields" id="settings-fields">
         <label class="field">专注 <input type="number" id="focus-minutes" min="1" max="120" step="1" required></label>
         <label class="field">短休息 <input type="number" id="short-minutes" min="1" max="60" step="1" required></label>
         <label class="field">长休息 <input type="number" id="long-minutes" min="1" max="60" step="1" required></label>
         <label class="field" hidden>休息 <input type="number" id="rest-minutes" min="1" max="60" step="1" required disabled></label>
-      </div>
-      <div class="finish-settings" id="finish-settings">
+        </div>
+        <div class="finish-settings" id="finish-settings">
         <label class="field">专注倒计时结束提示<select id="focus-alert"><option value="chime">轻轻叮一声</option><option value="alarm">持续响铃并震动</option></select></label>
         <label class="field" id="focus-after-field">轻提示之后<select id="focus-after"><option value="continue">接着正向计时</option><option value="rest">自动开始休息</option></select></label>
-      </div>
-      <label class="check-field"><input type="checkbox" id="sounds">计时和开机动画声音</label>
-      <label class="check-field"><input type="checkbox" id="button-sounds">按钮轻触音</label>
-      <label class="field language-field">语言 / Language
-        <select id="language"><option value="zh" lang="zh-CN">简体中文</option><option value="en" lang="en">English</option></select>
-      </label>
-      <p class="report-subtitle" id="settings-note">每完成 4 个番茄，下一阶段切换为长休息。时长修改从下一轮开始生效。</p>
+        </div>
+        <p class="report-subtitle" id="settings-note">每完成 4 个番茄，下一阶段切换为长休息。时长修改从下一轮开始生效。</p>
+      </section>
+      <section class="settings-section" aria-label="声音">
+        <label class="check-field"><input type="checkbox" id="sounds">计时和启动提示音</label>
+        <label class="check-field"><input type="checkbox" id="button-sounds">按钮轻触音</label>
+      </section>
+      <section class="settings-section" aria-label="设备">
+        <label class="check-field" id="desktop-startup-field" hidden><input type="checkbox" id="desktop-startup">登录 Windows 时打开一刻</label>
+        <div><button type="button" class="text-button" id="open-backup">备份与迁移</button></div>
+      </section>
       <div class="dialog-actions"><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">保存设置</button></div>
     </form>
   </dialog>
@@ -1394,6 +1487,7 @@
     const HOLD_TIME = 800;
     const BREAK_RING_TIME = 3 * MINUTE;
     const nativeTimer = window.YikeAndroid;
+    const desktopUsage = readDesktopConnection();
     const defaultSettings = { focus: 25, short: 5, long: 15, rest: 10, sound: true, buttonSound: true, focusAlert: 'chime', focusAfter: 'continue' };
     const englishMarkup = {
       '点击数字改时长': 'Tap the time to edit',
@@ -1410,6 +1504,10 @@
       '给任务起个名字，写下要做的事。': 'Name the task and add a note.',
       '倒计时': 'Countdown', '正向计时': 'Count up', '专注报告': 'Focus report',
       '设置': 'Settings', '番茄计时器': 'Focus timer', '计时模式': 'Timer modes', '专注': 'Focus',
+      '设备用时': 'Device activity', '前一天': 'Previous day', '后一天': 'Next day',
+      '应用用时': 'App time', '解锁次数': 'Unlocks', '使用过的应用': 'Apps used',
+      '一天的时间分布': 'Activity across the day', '按应用统计': 'By app', '使用时段': 'Activity sessions',
+      '当天还没有可显示的应用记录。': 'There is no app activity to show for this day.',
       '短休息': 'Short break', '长休息': 'Long break', '休息': 'Break', '结束': 'End',
       '重置计时': 'Reset timer', '下一轮任务': 'Next task', '今日专注': 'Focus today',
       '本组进度': 'Cycle progress', '重置本组进度': 'Reset cycle progress', '重置': 'Reset',
@@ -1429,8 +1527,9 @@
       '例如：写完文章开头': 'e.g. Draft the introduction',
       '写下这一轮想完成的具体事项': 'What would you like to finish?',
       '删除任务': 'Delete task', '删除任务？': 'Delete this task?', '取消': 'Cancel', '保存任务': 'Save task',
+      '界面': 'Interface', '设备': 'Device', '声音': 'Sound', '登录 Windows 时打开一刻': 'Open Yike when I sign in to Windows',
       '计时设置': 'Timer settings', '每个阶段的时长（分钟）': 'Duration in minutes',
-      '计时和开机动画声音': 'Timer and startup sounds', '按钮轻触音': 'Button sounds', '有声播放': 'Play with sound',
+      '计时和启动提示音': 'Timer and startup sounds', '按钮轻触音': 'Button sounds',
       '备份与迁移': 'Backup and transfer', '导出备份': 'Export backup', '导入并合并': 'Import and merge', '分享备份': 'Share backup',
       '蓝牙同步': 'Bluetooth sync',
       '把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。': 'Save tasks, notes, folders, and focus sessions in one file. Select it on another device to merge your data.',
@@ -1467,6 +1566,10 @@
     let clockDate;
     let clockSeconds;
     let view = 'timer';
+    let usageOffset = 0;
+    let usageApp;
+    let usageDay;
+    let usageRequest = 0;
     let drawerOpen = false;
     let reportPeriod = 'week';
     let reportOffset = 0;
@@ -2093,8 +2196,12 @@
         dialog.close();
         return true;
       }
-      if (!drawerOpen) return false;
-      setDrawerOpen(false);
+      if (drawerOpen) {
+        setDrawerOpen(false);
+        return true;
+      }
+      if (view !== 'usage') return false;
+      changeView('timer');
       return true;
     }
 
@@ -2103,7 +2210,7 @@
       const palette = state.settings.appTheme ?? 'default';
       const custom = palette !== 'default';
       const root = document.documentElement;
-      root.dataset.theme = custom ? palette : view === 'report' ? state.settings.reportPalette ?? 'plum' : phase;
+      root.dataset.theme = custom ? palette : view !== 'timer' ? state.settings.reportPalette ?? 'plum' : phase;
       root.toggleAttribute('data-custom-theme', custom);
       for (const button of paletteButtons) button.setAttribute('aria-pressed', button.dataset.palette === palette);
     }
@@ -2118,9 +2225,10 @@
       const changed = view !== nextView;
       view = nextView;
       byId('shell').dataset.view = view;
-      byId('timer-kind').hidden = view === 'report';
-      byId('report-title').hidden = view === 'timer';
-      for (const page of ['timer', 'report']) {
+      byId('timer-kind').hidden = view !== 'timer';
+      byId('report-title').hidden = view !== 'report';
+      byId('usage-title').hidden = view !== 'usage';
+      for (const page of ['timer', 'report', 'usage']) {
         const active = view === page;
         byId(`${page}-view`).hidden = !active;
         if (active) byId(`nav-${page}`).setAttribute('aria-current', 'page');
@@ -2129,6 +2237,7 @@
       renderTheme();
       syncDial();
       if (view === 'report') renderReport();
+      if (view === 'usage') refreshUsage();
       setDrawerOpen(false);
       if (changed) window.scrollTo(0, 0);
     }
@@ -2601,7 +2710,7 @@
           if (early || audioContext?.state === 'running') playBell();
         }
       }
-      if (view === 'report' || finished.mode !== 'focus') showToast(message);
+      if (view !== 'timer' || finished.mode !== 'focus') showToast(message);
     }
 
     function settleTimer(now = Date.now()) {
@@ -3716,8 +3825,195 @@
       applyTaskFilter(reportTaskFilter, false);
     }
 
+    function readDesktopConnection() {
+      if (location.protocol !== 'file:') return null;
+      const fragment = new URLSearchParams(location.hash.slice(1));
+      const key = 'yike-desktop-connection';
+      try {
+        const port = Number(fragment.get('yike-host'));
+        const token = fragment.get('yike-key');
+        if (Number.isInteger(port) && port > 0 && port <= 65535 && /^[a-f0-9]{64}$/.test(token)) {
+          sessionStorage.setItem(key, JSON.stringify({ port, token }));
+          window.history.replaceState(null, '', location.href.split('#')[0]);
+          return { port, token };
+        }
+        return JSON.parse(sessionStorage.getItem(key));
+      } catch {
+        return null;
+      }
+    }
+
+    async function desktopRequest(path, method = 'GET') {
+      const response = await fetch(`http://127.0.0.1:${desktopUsage.port}${path}`, {
+        method, headers: { Authorization: `Bearer ${desktopUsage.token}` },
+        cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4500)
+      });
+      if (!response.ok) throw new Error('Device activity unavailable');
+      return response.json();
+    }
+
+    function usageSetup(title, copy, action, callback) {
+      byId('usage-setup').hidden = !title;
+      byId('usage-setup-title').textContent = title ?? '';
+      byId('usage-setup-copy').textContent = copy ?? '';
+      const button = byId('usage-action');
+      button.hidden = !action;
+      button.textContent = action ?? '';
+      button.onclick = callback ?? null;
+    }
+
+    async function setUsageRecording(enabled) {
+      const button = byId('usage-action');
+      button.disabled = true;
+      try {
+        await desktopRequest(`/recording/${enabled ? 'on' : 'off'}`, 'POST');
+        await refreshUsage();
+      } catch {
+        showToast(tr('更新失败，请重新打开一刻后重试。', 'Could not update recording. Reopen Yike and try again.'));
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function refreshUsage() {
+      const request = ++usageRequest;
+      const date = shiftDays(new Date(), -usageOffset);
+      const start = date.getTime();
+      const end = shiftDays(date, 1).getTime();
+      byId('usage-date').textContent = usageOffset === 0 ? tr('今天', 'Today') : fullDate.format(date);
+      byId('previous-usage-day').disabled = usageOffset >= 6;
+      byId('next-usage-day').disabled = usageOffset === 0;
+      const android = Boolean(nativeTimer?.deviceUsage);
+      byId('usage-status').textContent = android ? tr('这台安卓手机', 'This Android phone')
+        : desktopUsage ? tr('这台 Windows 电脑', 'This Windows PC') : '';
+      byId('usage-range').hidden = !android && !desktopUsage;
+      if (usageDay && usageDay.start !== start) byId('usage-data').hidden = true;
+      let data;
+      try {
+        data = android ? JSON.parse(nativeTimer.deviceUsage(start, end))
+          : desktopUsage ? await desktopRequest(`/day?start=${start}&end=${end}`) : { status: 'unsupported' };
+      } catch {
+        data = { status: 'error' };
+      }
+      if (request !== usageRequest || view !== 'usage') return;
+      byId('usage-data').hidden = data.status !== 'ready';
+      if (data.status === 'permission') {
+        usageSetup(tr('允许读取应用使用情况', 'Allow access to app activity'),
+          tr('在系统设置中选择「一刻」，允许查看使用情况后返回。授权后会显示近期应用时段和解锁次数。',
+            'In Android settings, select Yike and allow usage access. Return here to see recent app activity and unlocks.'),
+          tr('打开系统设置', 'Open Android settings'), () => nativeTimer.openUsageAccess());
+      } else if (data.status === 'unsupported') {
+        usageSetup(tr('使用安装版查看设备用时', 'Open the installed app to see device activity'),
+          tr('安卓安装版和 Windows 启动器可以读取本机使用情况。', 'Device activity works in the Android app and when opened from the Windows launcher.'));
+      } else if (data.status !== 'ready') {
+        usageSetup(tr('暂时读不到设备用时', 'Device activity is unavailable'),
+          tr('请重新打开一刻，或稍后重试。', 'Reopen Yike or try again in a moment.'), tr('重试', 'Retry'), refreshUsage);
+      } else {
+        if (desktopUsage) {
+          usageSetup(data.recording ? tr('正在记录前台应用', 'Recording foreground apps') : tr('设备记录已暂停', 'Activity recording is off'),
+            data.recording ? tr('关闭一刻窗口后也会继续记录。', 'Recording continues when you close the Yike window.')
+              : tr('开启后从现在开始记录，已有时段仍可查看。', 'Recording starts when you enable it. Existing sessions remain available.'),
+            data.recording ? tr('暂停记录', 'Pause recording') : tr('开启记录', 'Start recording'), () => setUsageRecording(!data.recording));
+        } else usageSetup();
+        byId('usage-unlock-card').hidden = !android;
+        byId('usage-unlocks').textContent = data.unlocks ?? '—';
+        byId('usage-footnote').textContent = android
+          ? tr('根据安卓的近期前台事件估算。解锁次数是锁屏解除的次数。', 'Estimated from recent Android foreground events. Unlocks count when the lock screen is dismissed.')
+          : tr('按前台窗口估算。连续 5 分钟无操作后暂停计入，记录仅保存在本机。', 'Estimated from foreground windows. Counting pauses after 5 minutes without input. Records stay on this PC.');
+        usageDay = { start, end, sessions: data.sessions ?? [] };
+        renderUsageDay();
+      }
+    }
+
+    function renderUsageDay() {
+      if (!usageDay) return;
+      const { start, end, sessions: recorded } = usageDay;
+      const apps = new Map();
+      for (const session of recorded) {
+        const duration = session.end - session.start;
+        if (!(duration > 0)) continue;
+        if (!apps.has(session.app)) apps.set(session.app, { name: session.name, duration: 0, count: 0 });
+        const app = apps.get(session.app);
+        app.duration += duration;
+        app.count++;
+      }
+      const ordered = [...apps].sort(([, a], [, b]) => b.duration - a.duration);
+      const palette = ['--accent', '--ring-2', '--ring-3', '--ring-4', '--ring-5', '--ring-6'];
+      const colors = new Map(ordered.map(([id], index) => [id, `var(${palette[index % palette.length]})`]));
+      if (!apps.has(usageApp)) usageApp = undefined;
+      byId('usage-total').textContent = durationText(ordered.reduce((sum, [, app]) => sum + app.duration, 0));
+      byId('usage-app-count').textContent = String(apps.size);
+      byId('usage-empty').hidden = apps.size > 0;
+      byId('clear-usage-filter').hidden = usageApp === undefined;
+      const filter = byId('usage-filter');
+      filter.hidden = usageApp === undefined;
+      filter.textContent = apps.get(usageApp)?.name ?? '';
+      const focusedApp = document.activeElement?.dataset.usageApp;
+      byId('usage-apps').replaceChildren(...ordered.map(([id, app]) => {
+        const button = element('button', 'report-task-button');
+        button.type = 'button';
+        button.dataset.usageApp = id;
+        button.setAttribute('aria-pressed', usageApp === id);
+        button.setAttribute('aria-controls', 'usage-sessions');
+        button.addEventListener('click', () => {
+          usageApp = usageApp === id ? undefined : id;
+          renderUsageDay();
+        });
+        const row = reportRow(app.name, tr(`${app.count} 个时段`, countLabel(app.count, 'session')), app.duration, button, colors.get(id));
+        row.classList.add('usage-app');
+        row.style.setProperty('--usage-share', `${100 * app.duration / ordered[0][1].duration}%`);
+        return row;
+      }));
+      if (focusedApp !== undefined) {
+        const choice = byId('usage-apps').querySelector(`[data-usage-app="${CSS.escape(focusedApp)}"]`);
+        choice?.focus({ preventScroll: true });
+      }
+      const widthOf = (duration) => `${100 * duration / (end - start)}%`;
+      byId('usage-track').replaceChildren(...recorded.map(({ app, start: from, end: until }) => {
+        const span = element('span', 'usage-span');
+        span.style.insetInlineStart = widthOf(from - start);
+        span.style.width = widthOf(until - from);
+        span.style.setProperty('--slice-color', colors.get(app));
+        span.toggleAttribute('data-muted', usageApp !== undefined && usageApp !== app);
+        return span;
+      }));
+      const axis = byId('usage-track').nextElementSibling;
+      for (const [index, label] of [...axis.children].entries()) {
+        const time = new Date(start);
+        time.setHours(index * 6, 0, 0, 0);
+        label.style.insetInlineStart = widthOf(time.getTime() - start);
+      }
+      const rows = byId('usage-sessions');
+      const scrollTop = rows.scrollTop;
+      rows.replaceChildren(...recorded.slice().reverse().filter(({ app }) => usageApp === undefined || app === usageApp).map((session) => {
+        const until = session.end === end ? '24:00' : clockDate.format(session.end);
+        const detail = `${clockDate.format(session.start)} – ${until}`;
+        return reportRow(session.name, detail, session.end - session.start, null, colors.get(session.app));
+      }));
+      rows.scrollTop = scrollTop;
+      rows.closest('section').hidden = apps.size === 0;
+    }
+
+    function changeUsageDay(delta) {
+      usageOffset = Math.min(6, Math.max(0, usageOffset + delta));
+      usageDay = null;
+      usageApp = undefined;
+      refreshUsage();
+    }
+
     byId('nav-timer').addEventListener('click', () => changeView('timer'));
     byId('nav-report').addEventListener('click', () => changeView('report'));
+    byId('nav-usage').addEventListener('click', () => changeView('usage'));
+    byId('previous-usage-day').addEventListener('click', () => changeUsageDay(1));
+    byId('next-usage-day').addEventListener('click', () => changeUsageDay(-1));
+    byId('clear-usage-filter').addEventListener('click', () => {
+      const current = usageApp;
+      usageApp = undefined;
+      renderUsageDay();
+      for (const choice of byId('usage-apps').querySelectorAll('button')) {
+        if (choice.dataset.usageApp === current) choice.focus({ preventScroll: true });
+      }
+    });
     byId('toggle-sidebar').addEventListener('click', () => {
       if (mobileLayout.matches) {
         setDrawerOpen(!drawerOpen);
@@ -4055,6 +4351,32 @@
       else byId('add-task').focus();
     });
 
+    const desktopStartup = byId('desktop-startup');
+    byId('desktop-startup-field').hidden = !desktopUsage;
+    async function readDesktopStartup() {
+      if (!desktopUsage) return;
+      desktopStartup.disabled = true;
+      try {
+        desktopStartup.checked = (await desktopRequest('/status')).startup;
+        desktopStartup.disabled = false;
+      } catch {
+        desktopStartup.setAttribute('title', tr('重新打开一刻后可操作此设置。', 'Reopen Yike to change this setting.'));
+      }
+    }
+
+    desktopStartup.addEventListener('change', async () => {
+      desktopStartup.disabled = true;
+      const enabled = desktopStartup.checked;
+      try {
+        desktopStartup.checked = (await desktopRequest(`/startup/${enabled ? 'on' : 'off'}`, 'POST')).startup;
+      } catch {
+        desktopStartup.checked = !enabled;
+        showToast(tr('启动设置更新失败。', 'Could not update the startup setting.'));
+      } finally {
+        desktopStartup.disabled = false;
+      }
+    });
+
     byId('open-settings').addEventListener('click', () => {
       const countup = state.timer.kind === 'countup';
       byId('settings-fields').dataset.single = countup;
@@ -4076,6 +4398,7 @@
       byId('app-theme').value = state.settings.appTheme ?? 'default';
       byId('language').value = tr('zh', 'en');
       byId('settings-dialog').showModal();
+      readDesktopStartup();
     });
     byId('open-backup').addEventListener('click', () => {
       byId('share-backup').hidden = !nativeTimer?.exportBackup;
@@ -4127,6 +4450,7 @@
         renderSidebar();
         renderToday();
         if (view === 'report') renderReport();
+        if (view === 'usage') refreshUsage();
       }
       if (state.timer.status === 'idle') state.timer = idleTimer(state.timer.mode, state.settings, state.timer.kind);
       else restoreRunningAudio();
@@ -4172,6 +4496,7 @@
       renderTimer();
       renderToday();
       if (view === 'report') renderReport();
+      if (view === 'usage') refreshUsage();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -4181,104 +4506,65 @@
       } else restoreRunningAudio();
       refresh();
       syncDial();
+      if (!document.hidden && view === 'usage' && !nativeTimer?.deviceUsage) refreshUsage();
     });
     function restoreRunningAudio() {
       if (state.settings.sound && (state.timer.status === 'running' || state.breakAlert || pendingChime !== undefined) && audioContext?.state !== 'running') unlockAudio();
     }
     const launch = byId('launch');
-    const launchWave = byId('launch-wave');
-    const launchWaveSound = byId('launch-wave-sound');
-    const launchVideo = byId('launch-video');
-    const launchSoundButton = byId('enable-launch-sound');
     let launchTimeout;
-    let launchRun = 0;
 
     function dismissLaunch() {
-      if (launch.hidden) return;
       clearTimeout(launchTimeout);
-      launchRun += 1;
       launch.hidden = true;
-      launchWaveSound.pause();
-      launchVideo.pause();
+    }
+
+    async function playLaunchTone() {
+      if (!state.settings.sound || (!nativeTimer && !navigator.userActivation.hasBeenActive)) return;
+      const context = unlockAudio();
+      if (!context) return;
+      if (context.state !== 'running') {
+        try { await context.resume(); }
+        catch { return; }
+      }
+      if (launch.hidden) return;
+      const start = context.currentTime;
+      const tone = context.createOscillator();
+      const gain = context.createGain();
+      tone.frequency.value = 659.25;
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(.032, start + .018);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + .37);
+      tone.connect(gain).connect(context.destination);
+      tone.start(start);
+      tone.stop(start + .38);
     }
 
     function startLaunch() {
-      clearTimeout(launchTimeout);
-      const run = ++launchRun;
-      launchSoundButton.hidden = true;
-      if (launch.hasAttribute('data-washing')) {
-        launch.removeAttribute('data-washing');
-        launch.removeAttribute('data-playing');
-        launchVideo.pause();
-        launchVideo.currentTime = 0;
-        launchWaveSound.pause();
-        launchWaveSound.currentTime = 0;
-        // Apply the resting state before restarting the CSS animation.
-        void launchWave.getBoundingClientRect();
-      }
-      launch.setAttribute('data-washing', '');
-      launchTimeout = setTimeout(dismissLaunch, 6800);
-      if (state.settings.sound) {
-        launchWaveSound.play().catch((error) => {
-          if (run === launchRun && error.name === 'NotAllowedError') launchSoundButton.hidden = false;
-        });
-      }
+      launch.setAttribute('data-animating', '');
+      launchTimeout = setTimeout(() => {
+        launch.setAttribute('data-finished', '');
+        playLaunchTone();
+        launchTimeout = setTimeout(dismissLaunch, 330);
+      }, 1320);
     }
 
-    async function playLaunchVideo() {
-      if (launch.hidden) return;
-      const run = launchRun;
-      launchVideo.muted = !state.settings.sound;
-      try {
-        await launchVideo.play();
-      } catch (error) {
-        if (run !== launchRun) return;
-        if (error.name === 'NotAllowedError' && !launchVideo.muted) {
-          launchSoundButton.hidden = false;
-          launchVideo.muted = true;
-          try {
-            await launchVideo.play();
-            return;
-          } catch {
-            // A browser without local video support can still open the timer.
-          }
-        }
-        if (run === launchRun) dismissLaunch();
-      }
-    }
-
-    launchSoundButton.addEventListener('click', startLaunch);
-    launchWave.addEventListener('animationend', playLaunchVideo);
-    launchVideo.addEventListener('playing', () => {
-      if (!launch.hidden && !launchVideo.paused) launch.setAttribute('data-playing', '');
-    });
-    launchVideo.addEventListener('ended', () => {
-      if (launch.hidden || !launchVideo.ended) return;
-      launchSoundButton.hidden = true;
-      launch.setAttribute('data-finished', '');
-      clearTimeout(launchTimeout);
-      launchTimeout = setTimeout(dismissLaunch, 280);
-    });
-    launchVideo.addEventListener('error', dismissLaunch);
     reducedMotion.addEventListener('change', () => {
       if (reducedMotion.matches) dismissLaunch();
     });
     document.addEventListener('click', (event) => {
-      if (launchSoundButton.contains(event.target)) return;
       dismissLaunch();
       if (event.isTrusted) restoreRunningAudio();
       const button = event.target.closest('button');
       if (!button || button.matches(':disabled, [type="submit"], .task-grip, #toggle-timer, #finish-timer, #reset-cycle, #confirm-action, #confirm-delete-task')) return;
       if (event.isTrusted) playButtonClick();
     }, true);
-    document.addEventListener('pointerdown', (event) => {
-      if (!launchSoundButton.contains(event.target)) dismissLaunch();
+    document.addEventListener('pointerdown', () => {
+      dismissLaunch();
       document.documentElement.dataset.pointerFocus = '';
     }, { capture: true, passive: true });
     document.addEventListener('keydown', (event) => {
-      const useLaunchSound = !launch.hidden && !launchSoundButton.hidden && (event.key === 'Tab'
-        || (event.target === launchSoundButton && (event.key === 'Enter' || event.key === ' ')));
-      if (!useLaunchSound) dismissLaunch();
+      dismissLaunch();
       if (event.key === 'Tab' || event.key === 'Escape' || event.key.startsWith('Arrow')) {
         delete document.documentElement.dataset.pointerFocus;
       }
@@ -4397,6 +4683,9 @@
     setupDesktopCloth();
     requestAnimationFrame(() => { document.documentElement.dataset.ready = ''; });
     setInterval(refresh, 200);
+    setInterval(() => {
+      if (view === 'usage' && !document.hidden && usageOffset === 0) refreshUsage();
+    }, 25_000);
   </script>
 </body>
 </html>

@@ -18,6 +18,8 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | 其他电脑 | 将 `Yike-Focus-Desktop.html` 保存到固定位置，用 Chrome 或 Edge 打开。升级时用新版 HTML 替换原文件，继续使用同一个浏览器。 |
 | 安卓 8.0 及以上 | 下载 `Yike-Focus-Android.apk`，从系统文件管理器打开。系统询问安装来源时，可只给这次使用的文件管理器授权，安装后可关闭授权。 |
 
+- Windows 可在「设置」开启「登录 Windows 时打开一刻」。
+- 从侧栏打开「设备用时」查看一天里的应用用时和时段，点应用即可筛选。在安卓授权「应用使用情况」后可查看系统提供的近期记录和解锁次数。Windows 版点「开启记录」后估算前台窗口的用时，连续 5 分钟无操作后暂停计入。设备用时仅在本机显示。
 - 在**设置 → 语言 / Language**中切换简体中文和英文。
 - 专注默认 25 分钟、短休息 5 分钟，四轮后长休息 15 分钟。正向计时手动完成，休息默认 10 分钟。
 - 点倒计时或休息的数字可修改总时长，已计时间保留。计时中可切换任务，整轮时长计入完成或提前结束时选中的任务。
@@ -42,6 +44,8 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | Other desktop | Save `Yike-Focus-Desktop.html` to a permanent folder and open it in Chrome or Edge. To upgrade, replace the old HTML in place and keep using the same browser. |
 | Android 8.0 and later | Open `Yike-Focus-Android.apk` in your file manager. If Android asks for permission to install from that source, you can grant it to the file manager and turn it off again after installation. |
 
+- On Windows, enable **Open Yike when I sign in to Windows** in Settings.
+- Open **Device activity** in the sidebar to see app totals and usage periods for a day. Select an app to filter its periods. Android shows recent system activity and unlocks after usage access is granted. On Windows, select **Start recording** to estimate foreground app time. Counting pauses after five minutes of inactivity. Activity stays on the device.
 - Switch between Simplified Chinese and English in **Settings → 语言 / Language**.
 - Countdown mode defaults to 25 minutes of focus, a 5-minute break, and a 15-minute break after every four sessions. Count-up sessions end manually and have a 10-minute break by default.
 - Tap a countdown or break timer to change its total duration and keep the time already elapsed. You can switch tasks during a session. The task selected when the session ends gets the full session time.
@@ -61,7 +65,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 
 ## 开发 · Build from source
 
-Open `index.html` directly to develop the timer. The build embeds the launch video in the HTML and uses the same self-contained page for Android and desktop.
+Open `index.html` directly to develop the timer. Android and Windows share the self-contained page. Use the native builds to access device activity.
 
 在 Windows 上构建 Android 包需要 PowerShell、JDK 17 或更高版本、Android SDK Platform 34 和 Build Tools 36.1.0。设置 `JAVA_HOME`，或向脚本传入 `-Jdk`。若 SDK 不在默认位置，可传入 `-Sdk`。
 

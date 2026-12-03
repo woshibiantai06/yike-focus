@@ -82,6 +82,22 @@ public final class MainActivity extends Activity {
 
     private final class TimerBridge {
         @JavascriptInterface
+        public String deviceUsage(long start, long end) {
+            return DeviceUsage.day(MainActivity.this, start, end);
+        }
+
+        @JavascriptInterface
+        public void openUsageAccess() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS));
+                } catch (android.content.ActivityNotFoundException ignored) {
+                    startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS));
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void exportBackup(String json, String name, boolean share) {
             runOnUiThread(() -> prepareBackup(json, name, share));
         }
@@ -368,7 +384,8 @@ public final class MainActivity extends Activity {
         TimerAlerts.setAppVisible(true);
         if (webView != null) {
             webView.onResume();
-            webView.evaluateJavascript("typeof refresh === 'function' && refresh()", null);
+            webView.evaluateJavascript("if (typeof refresh === 'function') refresh();"
+                    + " if (typeof refreshUsage === 'function' && typeof view !== 'undefined' && view === 'usage') refreshUsage();", null);
         }
         if (pageReady && bluetooth != null) bluetooth.start();
     }

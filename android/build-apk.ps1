@@ -56,20 +56,7 @@ foreach ($folder in @($assets, $launcher, (Join-Path $resources 'values'), $clas
     New-Item -ItemType Directory -Path $folder -Force | Out-Null
 }
 $stagedPage = Join-Path $assets 'index.html'
-if ($fromPublicRepo) {
-    $page = [IO.File]::ReadAllText($sourcePage)
-    $launchMedia = @{ 'assets/launch.mp4' = 'video/mp4'; 'assets/launch-wave.wav' = 'audio/wav' }
-    foreach ($relativePath in $launchMedia.Keys) {
-        $source = 'src="' + $relativePath + '"'
-        if (-not $page.Contains($source)) { throw "Missing launch media reference in index.html: $relativePath" }
-        $encoded = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $parent $relativePath)))
-        $embeddedSource = 'src="data:' + $launchMedia[$relativePath] + ';base64,' + $encoded + '"'
-        $page = $page.Replace($source, $embeddedSource)
-    }
-    [IO.File]::WriteAllText($stagedPage, $page)
-} else {
-    Copy-Item -LiteralPath $sourcePage -Destination $stagedPage
-}
+Copy-Item -LiteralPath $sourcePage -Destination $stagedPage
 Copy-Item -LiteralPath $appIcon -Destination (Join-Path $launcher 'yike_launcher.png')
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'res/values/app.xml') -Destination (Join-Path $resources 'values/app.xml')
 $drawable = New-Item -ItemType Directory -Force -Path (Join-Path $resources 'drawable')
