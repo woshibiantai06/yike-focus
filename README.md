@@ -16,7 +16,8 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | --- | --- |
 | Windows | 解压 `Yike-Focus-Windows.zip` 到固定文件夹，打开 `Yike-Focus.exe`。再次打开会回到现有的一刻窗口。需要 Chrome 或 Edge。 |
 | 其他电脑 | 将 `Yike-Focus-Desktop.html` 保存到固定位置，用 Chrome 或 Edge 打开。升级时用新版 HTML 替换原文件，继续使用同一个浏览器。 |
-| 安卓 8.0 及以上 | 下载 `Yike-Focus-Android.apk`，从系统文件管理器打开。系统询问安装来源时，可只给这次使用的文件管理器授权，安装后可关闭授权。 |
+| 安卓手机和平板（8.0 及以上） | 下载 `Yike-Focus-Android.apk`，从系统文件管理器打开。平板支持横屏、竖屏和分屏。 |
+| iPhone、iPad、Mac | [打开一刻网页 App](https://woshibiantai06.github.io/yike-focus/)。iPhone 和 iPad 用 Safari 加到主屏幕，Mac 可在 Safari 加到程序坞。 |
 
 - Windows 可在「设置」开启「登录 Windows 时打开一刻」。
 - 从侧栏打开「设备用时」查看一天里的应用用时和时段，点应用即可筛选。在安卓授权「应用使用情况」后可查看系统提供的近期记录和解锁次数。Windows 版点「开启记录」后估算前台窗口的用时，连续 5 分钟无操作后暂停计入。设备用时仅在本机显示。
@@ -33,6 +34,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 两种计时和休息都支持轻点暂停、长按结束。正向专注可以切到休息，休息后可以继续同一轮。安卓版允许通知后，通知栏会用大字显示计时，点通知可回到一刻操作。持续闹钟最多响铃、振动 3 分钟。
 - 任务、设置和历史存储在使用它的浏览器或手机里。卸载安卓 App 或清除浏览器数据会丢失本地记录。电脑和手机各自保存。
 - **设置 → 备份与迁移**可以导出任务、备注、文件夹和专注记录。在另一台设备点「导入并合并」并选中备份文件。重复导入会保留本机已有项。安卓版也可以直接分享备份文件。
+- 苹果原生工程位于 `apple/YikeFocus.xcodeproj`。iPhone 和 iPad 原生真机包需要在 Xcode 选择自己的开发团队签名。苹果原生版支持本地计时通知，系统级设备用时暂未接入。网页 App 的计时、任务和报告可离线使用，手机锁屏提醒以原生版为准。
 - **蓝牙同步**为试用功能。先在系统中配对 Android 和电脑。手机在「备份与迁移」里选择「授权电脑同步」，并保持一刻开启。然后在使用 Chrome 的电脑上点「蓝牙同步」，按浏览器提示选择手机。两边会互相补上新增记录。
 - 这是公开测试版。锁屏和后台提示音受系统限制。旧的个人预览包和公开包可同时安装，且分别保存记录。
 
@@ -42,7 +44,8 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | --- | --- |
 | Windows | Extract `Yike-Focus-Windows.zip` to a permanent folder and open `Yike-Focus.exe`. Open it again to bring the existing Yike window forward. Requires Chrome or Edge. |
 | Other desktop | Save `Yike-Focus-Desktop.html` to a permanent folder and open it in Chrome or Edge. To upgrade, replace the old HTML in place and keep using the same browser. |
-| Android 8.0 and later | Open `Yike-Focus-Android.apk` in your file manager. If Android asks for permission to install from that source, you can grant it to the file manager and turn it off again after installation. |
+| Android phones and tablets (8.0 and later) | Open `Yike-Focus-Android.apk` in your file manager. Tablets support landscape, portrait and split screen. |
+| iPhone, iPad and Mac | [Open the Yike web app](https://woshibiantai06.github.io/yike-focus/). In Safari, add it to the Home Screen on iPhone or iPad, or to the Dock on Mac. |
 
 - On Windows, enable **Open Yike when I sign in to Windows** in Settings.
 - Open **Device activity** in the sidebar to see app totals and usage periods for a day. Select an app to filter its periods. Android shows recent system activity and unlocks after usage access is granted. On Windows, select **Start recording** to estimate foreground app time. Counting pauses after five minutes of inactivity. Activity stays on the device.
@@ -58,6 +61,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Tap a folder name to edit the folder, or select a task to time it. Reports show tasks individually and group only as many tasks from the same folder as the ring chart needs to fit its labels. Expand a group in **By task** to see its items.
 - Tasks, settings, and history are stored in the current browser or on the phone. Uninstalling the Android app or clearing browser data removes local records. Desktop and Android store records separately.
 - Use **Settings → Backup and transfer** to export tasks, notes, folders, and focus sessions. Choose **Import and merge** on another device. Existing items are preserved, so importing twice does not duplicate them. Android can also share the backup file.
+- The native Apple project is in `apple/YikeFocus.xcodeproj`. In Xcode, select your own signing team to install on iPhone or iPad hardware. The Apple app supports local timer notifications. System-wide activity tracking is not included on Apple platforms yet. The web app can run offline after first opening.
 - To try Bluetooth sync, pair Android and the computer in system settings. In **Backup and transfer** on Android, allow the paired computer and keep Yike open. Click **Bluetooth sync** in desktop Chrome and select the phone if prompted. Each device receives items it is missing.
 - Tap to pause or hold to end a focus session or break. Pausing reveals Resume and End. Early finishes log the time spent. Use Add task on the timer or in Reports to tag a session afterward.
 - In count-up mode you can take a break and resume the same focus session afterward. On Android, allow notifications to see the large timer in the notification shade. Tap the notification to return to Yike. Ringing alarms sound and vibrate for up to three minutes.
@@ -65,7 +69,9 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 
 ## 开发 · Build from source
 
-Open `index.html` directly to develop the timer. Android and Windows share the self-contained page. Use the native builds to access device activity.
+Open `index.html` directly to develop the timer. Android, Windows, the Apple project and the web app share this page.
+
+On a Mac, open `apple/YikeFocus.xcodeproj` and choose an iPhone, an iPad or My Mac in Xcode. The build copies the shared page into the native app. GitHub Actions builds macOS and opens the app on iPhone and iPad simulators.
 
 在 Windows 上构建 Android 包需要 PowerShell、JDK 17 或更高版本、Android SDK Platform 34 和 Build Tools 36.1.0。设置 `JAVA_HOME`，或向脚本传入 `-Jdk`。若 SDK 不在默认位置，可传入 `-Sdk`。
 

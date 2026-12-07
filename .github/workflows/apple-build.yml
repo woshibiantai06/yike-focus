@@ -1,0 +1,74 @@
+name: Build Apple apps
+
+on:
+  push:
+    branches: [main, 'apple/**']
+    paths: ['apple/**', 'index.html', '.github/workflows/apple-build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 24
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [macOS, iOS]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build macOS app
+        if: matrix.platform == 'macOS'
+        run: |
+          set -euo pipefail
+          xcodebuild -project apple/YikeFocus.xcodeproj -scheme YikeFocus -configuration Release \
+            -destination 'generic/platform=macOS' -derivedDataPath "$RUNNER_TEMP/yike-mac" \
+            ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- build
+          app="$RUNNER_TEMP/yike-mac/Build/Products/Release/YikeFocus.app"
+          cmp index.html "$app/Contents/Resources/index.html"
+          test "$(lipo -archs "$app/Contents/MacOS/YikeFocus")" = "x86_64 arm64" ||
+            test "$(lipo -archs "$app/Contents/MacOS/YikeFocus")" = "arm64 x86_64"
+          codesign --verify --deep --strict "$app"
+          ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Yike-Focus-macOS-Preview.zip"
+      - name: Build and open on iPhone and iPad simulators
+        if: matrix.platform == 'iOS'
+        run: |
+          set -euo pipefail
+          xcodebuild -project apple/YikeFocus.xcodeproj -scheme YikeFocus -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/yike-ios" \
+            CODE_SIGNING_ALLOWED=NO build
+          app="$RUNNER_TEMP/yike-ios/Build/Products/Release-iphonesimulator/YikeFocus.app"
+          cmp index.html "$app/index.html"
+          mkdir -p "$RUNNER_TEMP/yike-previews"
+          for family in iPhone iPad; do
+            device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = json.load(sys.stdin)["devices"]
+          for runtime, devices in reversed(list(devs.items())):
+              for entry in devices:
+                  if sys.argv[1] in entry.get("deviceTypeIdentifier", ""):
+                      print(entry["udid"])
+                      sys.exit()
+          sys.exit("No simulator for " + sys.argv[1])
+          ' "$family")
+            xcrun simctl boot "$device"
+            xcrun simctl bootstatus "$device" -b
+            xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100
+            xcrun simctl install "$device" "$app"
+            xcrun simctl launch "$device" io.github.woshibiantai06.yikefocus
+            sleep 4
+            xcrun simctl io "$device" screenshot "$RUNNER_TEMP/yike-previews/$family.png"
+            xcrun simctl shutdown "$device"
+          done
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'macOS'
+        with:
+          name: yike-macos-preview
+          path: ${{ runner.temp }}/Yike-Focus-macOS-Preview.zip
+      - uses: actions/upload-artifact@v4
+        if: matrix.platform == 'iOS'
+        with:
+          name: yike-apple-simulator-previews
+          path: ${{ runner.temp }}/yike-previews/*.png

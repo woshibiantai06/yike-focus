@@ -1,0 +1,13 @@
+{
+  "id": "./",
+  "name": "一刻 · Yike Focus",
+  "short_name": "一刻",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#a33948",
+  "theme_color": "#a33948",
+  "icons": [
+    { "src": "assets/yike-icon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
+  ]
+}

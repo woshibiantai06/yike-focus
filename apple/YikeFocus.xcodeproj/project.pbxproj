@@ -1,0 +1,83 @@
+// !$*UTF8*$!
+{
+    archiveVersion = 1;
+    classes = {};
+    objectVersion = 56;
+    objects = {
+        000000000000000000000101 = {isa = PBXBuildFile; fileRef = 000000000000000000000201; };
+        000000000000000000000102 = {isa = PBXBuildFile; fileRef = 000000000000000000000202; };
+        000000000000000000000103 = {isa = PBXBuildFile; fileRef = 000000000000000000000203; };
+
+        000000000000000000000201 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YikeFocus.swift; sourceTree = "<group>"; };
+        000000000000000000000202 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimerReminders.swift; sourceTree = "<group>"; };
+        000000000000000000000203 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+        000000000000000000000204 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = YikeFocus.entitlements; sourceTree = "<group>"; };
+        000000000000000000000205 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = YikeFocus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+
+        000000000000000000000301 = {
+            isa = PBXGroup;
+            children = (000000000000000000000201, 000000000000000000000202, 000000000000000000000203, 000000000000000000000204, 000000000000000000000207, 000000000000000000000302);
+            sourceTree = "<group>";
+        };
+        000000000000000000000302 = {isa = PBXGroup; children = (000000000000000000000205); name = Products; sourceTree = "<group>"; };
+
+        000000000000000000000401 = {
+            isa = PBXNativeTarget;
+            buildConfigurationList = 000000000000000000000603;
+            buildPhases = (000000000000000000000501, 000000000000000000000502, 000000000000000000000503);
+            buildRules = ();
+            dependencies = ();
+            name = YikeFocus;
+            productName = YikeFocus;
+            productReference = 000000000000000000000205;
+            productType = "com.apple.product-type.application";
+        };
+        000000000000000000000402 = {
+            isa = PBXProject;
+            attributes = {LastSwiftUpdateCheck = 1600; };
+            buildConfigurationList = 000000000000000000000600;
+            compatibilityVersion = "Xcode 14.0";
+            developmentRegion = en;
+            hasScannedForEncodings = 0;
+            knownRegions = (en, Base, "zh-Hans");
+            mainGroup = 000000000000000000000301;
+            productRefGroup = 000000000000000000000302;
+            projectDirPath = "";
+            projectRoot = "";
+            targets = (000000000000000000000401);
+        };
+
+        000000000000000000000501 = {
+            isa = PBXSourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (000000000000000000000101, 000000000000000000000102);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        000000000000000000000502 = {
+            isa = PBXResourcesBuildPhase;
+            buildActionMask = 2147483647;
+            files = (000000000000000000000103);
+            runOnlyForDeploymentPostprocessing = 0;
+        };
+        000000000000000000000503 = {
+            isa = PBXShellScriptBuildPhase;
+            buildActionMask = 2147483647;
+            files = ();
+            inputPaths = ("$(SRCROOT)/../index.html");
+            name = "Copy shared interface";
+            outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/index.html");
+            runOnlyForDeploymentPostprocessing = 0;
+            shellPath = /bin/sh;
+            shellScript = "set -eu\n/bin/mkdir -p \"$(dirname \"$SCRIPT_OUTPUT_FILE_0\")\"\n/bin/cp \"$SCRIPT_INPUT_FILE_0\" \"$SCRIPT_OUTPUT_FILE_0\"\n";
+        };
+
+        000000000000000000000600 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000601, 000000000000000000000602); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        000000000000000000000601 = {isa = XCBuildConfiguration; baseConfigurationReference = 000000000000000000000207; buildSettings = {SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+        000000000000000000000602 = {isa = XCBuildConfiguration; baseConfigurationReference = 000000000000000000000207; buildSettings = {SWIFT_COMPILATION_MODE = wholemodule; }; name = Release; };
+        000000000000000000000603 = {isa = XCConfigurationList; buildConfigurations = (000000000000000000000604, 000000000000000000000605); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+        000000000000000000000604 = {isa = XCBuildConfiguration; buildSettings = {}; name = Debug; };
+        000000000000000000000605 = {isa = XCBuildConfiguration; buildSettings = {}; name = Release; };
+        000000000000000000000207 = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = YikeFocus.xcconfig; sourceTree = "<group>"; };
+    };
+    rootObject = 000000000000000000000402;
+}
