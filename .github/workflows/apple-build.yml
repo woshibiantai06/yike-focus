@@ -32,7 +32,7 @@ jobs:
             test "$(lipo -archs "$app/Contents/MacOS/YikeFocus")" = "arm64 x86_64"
           codesign --verify --deep --strict "$app"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/Yike-Focus-macOS-Preview.zip"
-      - name: Build and open on iPhone and iPad simulators
+      - name: Build the universal iOS app for Simulator
         if: matrix.platform == 'iOS'
         run: |
           set -euo pipefail
@@ -41,6 +41,12 @@ jobs:
             CODE_SIGNING_ALLOWED=NO build
           app="$RUNNER_TEMP/yike-ios/Build/Products/Release-iphonesimulator/YikeFocus.app"
           cmp index.html "$app/index.html"
+      - name: Open on iPhone and iPad simulators
+        if: matrix.platform == 'iOS'
+        timeout-minutes: 7
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/yike-ios/Build/Products/Release-iphonesimulator/YikeFocus.app"
           mkdir -p "$RUNNER_TEMP/yike-previews"
           for family in iPhone iPad; do
             device=$(xcrun simctl list devices available -j | python3 -c '
@@ -48,14 +54,13 @@ jobs:
           devs = json.load(sys.stdin)["devices"]
           for runtime, devices in reversed(list(devs.items())):
               for entry in devices:
-                  if sys.argv[1] in entry.get("deviceTypeIdentifier", ""):
+                  if entry["name"].startswith(sys.argv[1]):
                       print(entry["udid"])
                       sys.exit()
           sys.exit("No simulator for " + sys.argv[1])
           ' "$family")
-            xcrun simctl boot "$device"
+            echo "Opening $family on simulator $device"
             xcrun simctl bootstatus "$device" -b
-            xcrun simctl status_bar "$device" override --time "9:41" --batteryState charged --batteryLevel 100
             xcrun simctl install "$device" "$app"
             xcrun simctl launch "$device" io.github.woshibiantai06.yikefocus
             sleep 4
@@ -68,7 +73,7 @@ jobs:
           name: yike-macos-preview
           path: ${{ runner.temp }}/Yike-Focus-macOS-Preview.zip
       - uses: actions/upload-artifact@v4
-        if: matrix.platform == 'iOS'
+        if: ${{ !cancelled() && matrix.platform == 'iOS' }}
         with:
           name: yike-apple-simulator-previews
           path: ${{ runner.temp }}/yike-previews/*.png
