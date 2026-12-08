@@ -27,7 +27,7 @@ private struct YikeContent: View {
 
     var body: some View {
         ZStack {
-            Color(red: 0.64, green: 0.22, blue: 0.28).ignoresSafeArea()
+            Color(red: 234 / 255, green: 243 / 255, blue: 236 / 255).ignoresSafeArea()
             YikeWebView(webView: app.webView)
         }
         .fileImporter(isPresented: $app.importing, allowedContentTypes: [.json]) { result in

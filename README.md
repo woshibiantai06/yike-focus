@@ -20,14 +20,15 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | iPhone、iPad、Mac | [打开一刻网页 App](https://woshibiantai06.github.io/yike-focus/)。iPhone 和 iPad 用 Safari 加到主屏幕，Mac 可在 Safari 加到程序坞。 |
 
 - Windows 可在「设置」开启「登录 Windows 时打开一刻」。
-- 从侧栏打开「设备用时」查看一天里的应用用时和时段，点应用即可筛选。在安卓授权「应用使用情况」后可查看系统提供的近期记录和解锁次数。Windows 版点「开启记录」后估算前台窗口的用时，连续 5 分钟无操作后暂停计入。设备用时仅在本机显示。
+- 从侧栏打开「设备用时」。点小时柱图查看应用和时段，点「时间轴对比」查看同一小时内的专注记录和设备活动。对比页按当天已有的设备记录显示可收起的列。安卓授权后可查看应用时段和解锁次数。Windows 开启记录后统计前台窗口用时，连续 5 分钟无操作后暂停计入。
+- 在「备份与迁移」勾选包含设备用时，可以用备份文件或现有蓝牙同步交换最近 7 天的设备活动。点对比页上的应用时段可计入任务，或给该设备上的应用设置自动归类。纸质学习可以补记起止时间。
 - 在**设置 → 语言 / Language**中切换简体中文和英文。
 - 专注默认 25 分钟、短休息 5 分钟，四轮后长休息 15 分钟。正向计时手动完成，休息默认 10 分钟。
 - 点倒计时或休息的数字可修改总时长，已计时间保留。计时中可切换任务，整轮时长计入完成或提前结束时选中的任务。
 - 正向计时忘停时，点数字填入实际专注时长，再点「保存并结束」。已经完成的记录可点「改时长」，或在报告里点击该条记录的时长。
 - 在设置中选择倒计时结束提示。轻提示可接着正向计时或自动开始休息。持续响铃时，在闹钟上选择继续专注或开始休息。延长的专注与原倒计时合计为一条记录。
 - 报告可在柱状图、任务圆环、专注日历和每日时间轴间切换。时间轴按实际时段排布专注，暂停留白，跨午夜分到两天，旧记录标为估算。点日历日期可查看当天记录。
-- 在任务列表下方的「外观主题」选择全局配色。手机上从左侧导航打开任务栏。默认配色随计时阶段变化，夜紫、暖白、薄荷、深海和杏茶应用于计时、任务和报告。
+- 默认外观是薄荷色。在任务列表下方的「外观主题」切换全局配色，或选择「随计时变化」。手机上从左侧导航打开任务栏。
 - 点计时页上的任务名可以快速换任务。结束后可以核对这一轮的任务与时长，也可以补记、纠正任务。点圆环扇区或标注可以筛选专注记录。
 - 在「我的任务」点文件夹图标创建分类。文件夹左侧箭头可折叠，右侧加号可在里面建任务。拖动六点把手可以排序，或把任务拖进和拖出文件夹。
 - 点文件夹名称可编辑文件夹，选中具体任务即可为它计时。报告默认逐项显示任务。圆环标签超出显示空间时才合并同文件夹的部分任务，「按任务统计」里的箭头可以展开合并项。
@@ -48,14 +49,15 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | iPhone, iPad and Mac | [Open the Yike web app](https://woshibiantai06.github.io/yike-focus/). In Safari, add it to the Home Screen on iPhone or iPad, or to the Dock on Mac. |
 
 - On Windows, enable **Open Yike when I sign in to Windows** in Settings.
-- Open **Device activity** in the sidebar to see app totals and usage periods for a day. Select an app to filter its periods. Android shows recent system activity and unlocks after usage access is granted. On Windows, select **Start recording** to estimate foreground app time. Counting pauses after five minutes of inactivity. Activity stays on the device.
+- Open **Device activity** in the sidebar. Select an hourly bar for app activity details or compare focus and app sessions by hour. Each device with activity has a collapsible column. Android shows recent system activity and unlocks after usage access is granted. Windows records foreground app time when enabled and pauses after five minutes of inactivity.
+- Opt in to include the last seven days of device activity in backups and Bluetooth sync. Select an app session to log time to a task or set up auto-assignment for that app on its device. Enter a time range to log offline study.
 - Switch between Simplified Chinese and English in **Settings → 语言 / Language**.
 - Countdown mode defaults to 25 minutes of focus, a 5-minute break, and a 15-minute break after every four sessions. Count-up sessions end manually and have a 10-minute break by default.
 - Tap a countdown or break timer to change its total duration and keep the time already elapsed. You can switch tasks during a session. The task selected when the session ends gets the full session time.
 - If you forgot to stop a count-up, tap the timer, enter the actual focus time, and choose **Save and finish**. Tap **Edit time** after a session or tap its duration in Reports to correct a saved entry.
 - Choose a focus countdown alert in Settings. A soft chime can keep counting up or start a break automatically. A ringing alarm lets you choose what happens next. Overtime and the planned focus time are logged together.
 - Switch between bars, a task donut, a focus calendar, and a daily timeline in Reports. The timeline shows focus blocks by time of day, leaves gaps for pauses, splits sessions at midnight, and labels estimates for older sessions. Tap a calendar date to see its sessions.
-- Choose a theme below the task list. On mobile, open Tasks in the left sidebar. Default follows the timer phase. Twilight, Warm white, Mint, Deep ocean, and Apricot apply across the timer, tasks, and reports.
+- The default theme is Mint. Choose a color or **Follow timer** below the task list. On mobile, open Tasks in the left sidebar.
 - Tap the current task to switch tasks, check the task and duration after each session, or correct its task in the history. Tap a donut slice or label to filter the history.
 - Use the folder icon in My tasks to create a folder. Collapse it with the arrow or add a task with its plus button. Drag the dotted handles to reorder folders and tasks, or to move a task into or out of a folder.
 - Tap a folder name to edit the folder, or select a task to time it. Reports show tasks individually and group only as many tasks from the same folder as the ring chart needs to fit its labels. Expand a group in **By task** to see its items.

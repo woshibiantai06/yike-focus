@@ -57,7 +57,7 @@ public final class MainActivity extends Activity {
             String page = readPage();
             bluetooth = new BluetoothBackup(this);
             webView = new WebView(this);
-            webView.setBackgroundColor(Color.rgb(163, 57, 72));
+            webView.setBackgroundColor(Color.rgb(234, 243, 236));
             WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
 
             WebSettings settings = webView.getSettings();
@@ -84,6 +84,12 @@ public final class MainActivity extends Activity {
         @JavascriptInterface
         public String deviceUsage(long start, long end) {
             return DeviceUsage.day(MainActivity.this, start, end);
+        }
+
+        @JavascriptInterface
+        public String activityDeviceKind() {
+            return getApplicationContext().getResources().getConfiguration().smallestScreenWidthDp >= 600
+                ? "tablet" : "phone";
         }
 
         @JavascriptInterface
