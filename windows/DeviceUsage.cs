@@ -26,7 +26,7 @@ internal sealed class DeviceUsage
     private const string RunName = "YikeFocus";
     private const int IdleLimit = 5 * 60 * 1000;
     private const string ExclusionsRoute = "/exclusions/v2";
-    private const string TrayRoute = "/tray";
+    private const string TrayRoute = "/tray/v2";
     private static readonly string DirectoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YikeFocus", "device-usage");
     private static readonly string ConnectionPath = Path.Combine(DirectoryPath, "connection");
@@ -246,30 +246,18 @@ internal sealed class DeviceUsage
     private void RunTray(EventWaitHandle stop)
     {
         bool chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
+        Action open = () => Launcher.ReopenFromTray(launcher, page, browser);
         using (var context = new ApplicationContext())
         using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
-        using (var menu = new ContextMenuStrip())
+        using (var menu = new TrayMenu(chinese, open, () => { Launcher.CloseFromTray(); context.ExitThread(); }))
         using (var tray = new NotifyIcon { Icon = icon ?? SystemIcons.Application, ContextMenuStrip = menu })
         using (var tick = new System.Windows.Forms.Timer { Interval = 2000 })
         {
-            var status = menu.Items.Add("");
-            status.Enabled = false;
-            Action open = () => Launcher.ReopenFromTray(launcher, page, browser);
-            menu.Items.Add(chinese ? "打开一刻" : "Open Yike", null, (sender, args) => open());
-            menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add(chinese ? "退出一刻" : "Quit Yike", null, (sender, args) =>
-            {
-                Launcher.CloseFromTray();
-                context.ExitThread();
-            });
             Action updateStatus = () =>
             {
                 bool recording;
                 lock (gate) recording = enabled;
-                status.Text = recording
-                    ? (chinese ? "设备用时记录已开启" : "Device activity recording on")
-                    : (chinese ? "设备用时记录已关闭" : "Device activity recording off");
-                tray.Text = (chinese ? "一刻 · " : "Yike · ") + status.Text;
+                tray.Text = (chinese ? "一刻 · " : "Yike · ") + menu.UpdateRecording(recording);
             };
             menu.Opening += (sender, args) => updateStatus();
             tray.MouseClick += (sender, args) => { if (args.Button == MouseButtons.Left) open(); };

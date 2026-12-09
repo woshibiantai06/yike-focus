@@ -11,6 +11,7 @@ using Microsoft.Win32;
 internal static class Launcher
 {
     private const int RestoreWindow = 9;
+    private const int MaximizeWindow = 3;
     private const int CloseWindow = 0x0010;
     private static readonly Regex TimerTitle = new Regex(
         @"^\d+:\d{2}(?::\d{2})? · [^·]+ · (?:一刻|Yike)$", RegexOptions.CultureInvariant);
@@ -132,11 +133,17 @@ internal static class Launcher
         catch (IOException) {}
         catch (UnauthorizedAccessException) {}
         catch (System.ComponentModel.Win32Exception) {}
-        using (Process.Start(new ProcessStartInfo(browser, "--app=" + DeviceUsage.Quote(pageUrl.Uri.AbsoluteUri))))
+        using (Process.Start(new ProcessStartInfo(browser, "--start-maximized --app=" + DeviceUsage.Quote(pageUrl.Uri.AbsoluteUri))))
         {
             var elapsed = Stopwatch.StartNew();
-            while (elapsed.Elapsed.TotalSeconds < 12 && FindYikeWindow() == IntPtr.Zero)
+            while (elapsed.Elapsed.TotalSeconds < 12)
             {
+                window = FindYikeWindow();
+                if (window != IntPtr.Zero)
+                {
+                    ShowWindowAsync(window, MaximizeWindow);
+                    break;
+                }
                 Thread.Sleep(100);
             }
         }
