@@ -804,8 +804,6 @@
     .usage-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; margin-bottom: 13px; }
     .usage-actions .range { margin-inline-start: auto; }
     .usage-status { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
-    .usage-view-switch { width: max-content; max-width: 100%; margin-bottom: 12px; }
-    .usage-view-switch button { min-height: 38px; }
     .usage-compare {
       --compare-time-width: 54px; --compare-gap: 9px;
       --compare-focus: var(--accent); --compare-app: var(--ring-3);
@@ -850,6 +848,10 @@
     .compare-card[data-estimated] { border-block-style: dashed; }
     .compare-more { justify-self: start; min-height: 35px; }
     .compare-tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+    .compare-app-stats { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--outline); }
+    .compare-app-stats h3 { margin: 0; font-size: 15px; }
+    .compare-app-stats .report-footnote { margin-bottom: 0; }
+    #usage-unlocks { color: var(--muted); font-size: 12px; }
     .activity-assignment-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .activity-detail-action { margin-inline-start: 4px; white-space: nowrap; }
     .backup-activity-option { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; }
@@ -857,64 +859,18 @@
     #comparison-overlaps h3 { margin: 15px 0 6px; font-size: 13px; }
     #activity-assign .dialog-actions { flex-wrap: wrap; }
     @media (max-width: 460px) {
-      .usage-view-switch { width: 100%; display: grid; grid-template-columns: 1fr 1fr; }
       .usage-compare { --compare-time-width: 42px; --compare-gap: 5px; }
       .compare-heading { padding-inline: 6px; }
       .compare-heading strong { font-size: 12px; }
       .compare-time { font-size: 10px; }
     }
-    .usage-summary { grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr)); }
-    .usage-summary .overview-card { min-height: 83px; }
-    .usage-axis { position: relative; min-height: 15px; font-size: 11px; color: var(--muted); margin-top: 7px; font-variant-numeric: tabular-nums; }
-    .usage-axis span { position: absolute; translate: -50% 0; white-space: nowrap; }
-    .usage-axis span:first-child { translate: none; }
-    .usage-axis span:last-child { translate: -100% 0; }
-    .usage-hourly { margin-top: 13px; }
-    .usage-hour-chart { display: grid; grid-template-columns: 28px minmax(0, 1fr); align-items: start; gap: 4px; }
-    .usage-hour-units {
-      height: 224px; display: grid; align-content: space-between; padding-block: 1px;
-      color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: end;
-    }
-    .usage-hour-bars {
-      display: grid; grid-template-columns: repeat(var(--hour-count, 24), minmax(0, 1fr)); min-width: 0; height: 224px;
-      background: linear-gradient(var(--outline), var(--outline)) top / 100% 1px,
-        linear-gradient(var(--outline), var(--outline)) center / 100% 1px,
-        linear-gradient(var(--outline), var(--outline)) bottom / 100% 1px;
-      background-repeat: no-repeat;
-    }
-    .usage-hour {
-      display: flex; flex-direction: column-reverse; align-items: stretch; position: relative;
-      min-width: 0; height: 100%; padding: 0 1.5px 1px; border: none; border-radius: 6px 6px 0 0;
-      background: transparent; transition: background .2s var(--ease);
-    }
-    .usage-hour[aria-pressed="true"] { background: var(--soft); }
-    .usage-hour:focus-visible { z-index: 1; outline-offset: -1px; }
-    .usage-hour-part { height: var(--share); min-height: 1px; background: var(--slice-color); }
-    .usage-hour-part:last-child { border-radius: 4px 4px 0 0; }
-    .usage-hour-part[data-muted] { opacity: .22; }
-    .usage-hour-bars .usage-hour[aria-pressed="true"]::after {
-      content: ""; position: absolute; inset: 0 0 auto; height: 2px;
-      border-radius: 6px; background: var(--accent);
-    }
-    .usage-hour-nav {
-      display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center;
-      margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--outline); text-align: center;
-    }
-    .usage-hour-nav .icon-button { width: 44px; min-height: 44px; }
-    .usage-hour-label { display: grid; gap: 2px; place-items: center; font-size: 15px; font-variant-numeric: tabular-nums; }
-    .usage-hour-label span { color: var(--muted); font-size: 11px; }
     #usage-setup .soft-button { margin-top: 8px; }
     .usage-app .data-labels { position: relative; }
     .usage-app .data-labels::after {
       content: ""; display: block; width: var(--usage-share); border-radius: 9px; height: 3px; margin-top: 5px;
       background: var(--slice-color); opacity: .7;
     }
-    #usage-sessions { max-height: 435px; overflow-y: auto; scrollbar-width: thin; }
     @media (max-width: 460px) {
-      .usage-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .usage-summary:has(#usage-unlock-card:not([hidden])) { grid-template-columns: 1.25fr .8fr 1fr; gap: 6px; }
-      .usage-summary:has(#usage-unlock-card:not([hidden])) .overview-card { min-height: 77px; padding-inline: 9px; }
-      .usage-summary #usage-total { font-size: clamp(14px, 4vw, 18px); text-wrap: balance; word-break: keep-all; }
       .usage-actions .range { margin-inline-start: 0; }
       .usage-status { flex-basis: 100%; }
     }
@@ -1404,13 +1360,9 @@
           <button type="button" class="soft-button" id="usage-action" hidden></button>
         </section>
         <div id="usage-data" hidden>
-          <div class="chart-switch usage-view-switch" role="group" aria-label="设备用时视图">
-            <button type="button" id="usage-view-overview" aria-controls="usage-overview" aria-pressed="true">用时概览</button>
-            <button type="button" id="usage-view-compare" aria-controls="usage-compare" aria-pressed="false">时间轴对比</button>
-          </div>
-          <section class="report-card usage-compare" id="usage-compare" aria-labelledby="usage-compare-title" hidden>
+          <section class="report-card usage-compare" id="usage-compare" aria-labelledby="usage-compare-title">
             <div class="chart-toolbar">
-              <h2 id="usage-compare-title">同日时间轴</h2>
+              <h2 id="usage-compare-title">时间轴对比</h2>
               <div class="compare-tool-actions"><button type="button" class="soft-button" id="add-activity-period">补记时段</button><label class="field">
                 <select id="comparison-period" aria-label="显示时段">
                   <option value="all">全天</option><option value="0">00:00 – 06:00</option>
@@ -1421,51 +1373,21 @@
             </div>
             <div class="usage-device-controls" id="usage-device-controls" role="group" aria-label="显示设备"></div>
             <div id="comparison-timeline"></div>
-          </section>
-          <div id="usage-overview">
-          <div class="overview report-overview usage-summary">
-            <div class="overview-card"><p class="overview-label">应用用时</p><strong id="usage-total"></strong></div>
-            <div class="overview-card" id="usage-unlock-card" hidden><p class="overview-label">解锁次数</p><strong id="usage-unlocks"></strong></div>
-            <div class="overview-card"><p class="overview-label">使用过的应用</p><strong id="usage-app-count"></strong></div>
-          </div>
-          <section class="report-card" id="usage-timeline-section" aria-labelledby="usage-timeline-title">
-            <div class="chart-toolbar">
-              <h2 id="usage-timeline-title">一天的时间分布</h2>
-              <label class="field" id="usage-overview-device-wrap" hidden>
-                <select id="usage-overview-device" aria-label="选择概览设备"></select>
-              </label>
-            </div>
-            <div class="usage-hourly">
-              <div class="usage-hour-chart">
-                <div class="usage-hour-units" aria-hidden="true"><span>60 分</span><span>30</span><span>0</span></div>
-                <div>
-                  <div id="usage-hours" class="usage-hour-bars" role="group" aria-label="每小时使用分钟数"></div>
-                  <div class="usage-axis" id="usage-hour-axis" aria-hidden="true"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
+            <section class="compare-app-stats" id="usage-apps-section" aria-labelledby="usage-apps-title">
+              <div class="chart-toolbar">
+                <h3 id="usage-apps-title">按应用统计</h3>
+                <div class="compare-tool-actions">
+                  <output id="usage-unlocks" hidden></output>
+                  <label class="field" id="usage-stats-device-wrap" hidden>
+                    <select id="usage-stats-device" aria-label="选择统计设备"></select>
+                  </label>
                 </div>
               </div>
-              <div class="usage-hour-nav">
-                <button type="button" class="icon-button" id="previous-usage-hour" aria-label="前一小时"><i class="ico arrow prev" aria-hidden="true"></i></button>
-                <output class="usage-hour-label" aria-live="polite"><strong id="usage-hour-label"></strong><span id="usage-hour-total"></span></output>
-                <button type="button" class="icon-button" id="next-usage-hour" aria-label="后一小时"><i class="ico arrow" aria-hidden="true"></i></button>
-              </div>
-            </div>
+              <p class="empty" id="usage-empty" hidden>这个时段没有应用记录。</p>
+              <ul class="data-list" id="usage-apps"></ul>
+              <p class="report-footnote" id="usage-footnote" hidden></p>
+            </section>
           </section>
-          <section class="report-card" id="usage-apps-section" aria-labelledby="usage-apps-title">
-            <h2 id="usage-apps-title">按应用统计</h2>
-            <p class="empty" id="usage-empty">当天还没有可显示的应用记录。</p>
-            <ul class="data-list" id="usage-apps"></ul>
-          </section>
-          <section class="report-card" id="usage-sessions-section" aria-labelledby="usage-sessions-title">
-            <div class="history-heading">
-              <h2 id="usage-sessions-title" tabindex="-1">使用时段</h2>
-              <button type="button" class="text-button" id="clear-usage-filter" hidden>查看全部</button>
-            </div>
-            <p class="report-subtitle" id="usage-filter" aria-live="polite" hidden></p>
-            <p class="empty" id="usage-sessions-empty" hidden>这个时段没有符合筛选条件的记录。</p>
-            <ul class="data-list" id="usage-sessions"></ul>
-          </section>
-          </div>
-          <p class="report-footnote" id="usage-footnote"></p>
         </div>
       </section>
     </main>
@@ -1683,18 +1605,13 @@
       '倒计时': 'Countdown', '正向计时': 'Count up', '专注报告': 'Focus report',
       '设置': 'Settings', '番茄计时器': 'Focus timer', '计时模式': 'Timer modes', '专注': 'Focus',
       '设备用时': 'Device activity', '前一天': 'Previous day', '后一天': 'Next day',
-      '设备用时视图': 'Device activity view', '用时概览': 'Overview', '时间轴对比': 'Compare timelines',
-      '同日时间轴': 'Same-day timeline', '显示时段': 'Time range', '全天': 'All day', '时段明细': 'Time details',
-      '显示设备': 'Show devices', '选择概览设备': 'Choose a device for the overview',
+      '时间轴对比': 'Compare timelines', '显示时段': 'Time range', '全天': 'All day', '时段明细': 'Time details',
+      '显示设备': 'Show devices', '选择统计设备': 'Choose a device for app stats',
       '同一时段的应用': 'Apps used during this time',
       '补记时段': 'Log a time range', '计入任务': 'Log to a task', '开始时间': 'Start time', '结束时间': 'End time',
       '关闭自动归类': 'Turn off auto-assignment', '此应用自动归类': 'Auto-assign this app', '只计入这次': 'Log once',
       '备份和蓝牙同步时包含近 7 天设备用时': 'Include 7 days of device activity in backups and Bluetooth sync',
-      '应用用时': 'App time', '解锁次数': 'Unlocks', '使用过的应用': 'Apps used',
-      '一天的时间分布': 'Activity across the day', '按应用统计': 'By app', '使用时段': 'Activity sessions',
-      '每小时使用分钟数': 'Minutes used per hour', '60 分': '60m', '前一小时': 'Previous hour', '后一小时': 'Next hour',
-      '这个时段没有符合筛选条件的记录。': 'No activity matches these filters.',
-      '当天还没有可显示的应用记录。': 'There is no app activity to show for this day.',
+      '按应用统计': 'By app', '这个时段没有应用记录。': 'No app activity in this time range.',
       '短休息': 'Short break', '长休息': 'Long break', '休息': 'Break', '结束': 'End',
       '重置计时': 'Reset timer', '下一轮任务': 'Next task', '今日专注': 'Focus today',
       '本组进度': 'Cycle progress', '重置本组进度': 'Reset cycle progress', '重置': 'Reset',
@@ -1754,12 +1671,9 @@
     let clockSeconds;
     let view = 'timer';
     let usageOffset = 0;
-    let usageView = 'overview';
-    let usageApp;
-    let usageHour;
     let usageDay;
     let usageRequest = 0;
-    let overviewDeviceId;
+    let usageStatsDeviceId;
     const collapsedUsageDevices = new Set(state.collapsedUsageDevices ?? []);
     let activityAssignment;
     let lastActivityRefresh = 0;
@@ -2945,7 +2859,7 @@
       renderTimer();
       renderToday();
       if (view === 'report') renderReport();
-      if (view === 'usage' && usageView === 'compare') renderUsageDay();
+      if (view === 'usage') renderUsageDay();
       if (timedBreak) syncBreakAlarm(now);
       else {
         showCompletion();
@@ -4507,10 +4421,14 @@
       byId('usage-compare-details').showModal();
     }
 
+    function comparisonAppSpans(records) {
+      return groupUsageSessions(records, true).map(({ start, end, ...span }) => ({ ...span, startAt: start, endAt: end }));
+    }
+
     function comparisonCell(lane, start, end, dayEnd, devices) {
       const cell = element('div', 'compare-cell ' + (lane.device ? 'compare-app' : 'compare-focus'));
       const spans = lane.device
-        ? groupUsageSessions(usageInRange(lane.records, start, end), true).map(({ start, end, ...item }) => ({ ...item, startAt: start, endAt: end }))
+        ? comparisonAppSpans(usageInRange(lane.records, start, end))
         : lane.records.filter((span) => span.startAt < end && span.endAt > start).map((span) => {
           const startAt = Math.max(start, span.startAt);
           const endAt = Math.min(end, span.endAt);
@@ -4540,11 +4458,12 @@
       return cell;
     }
 
-    function renderUsageComparison(devices, start, end) {
+    function renderUsageComparison(devices, start, end, unlocks) {
       const period = byId('comparison-period').value;
       const allDay = period === 'all';
       const windowStart = allDay ? start : new Date(start).setHours(Number(period), 0, 0, 0);
       const windowEnd = allDay ? end : new Date(start).setHours(Number(period) + 6, 0, 0, 0);
+      renderUsageAppStats(devices, windowStart, windowEnd, end, unlocks);
       const focusRecords = timelineRecords(new Date(windowStart), new Date(windowEnd));
       const { groups, recordKeys } = reportGroups(focusRecords);
       const focus = focusRecords.flatMap((record) => record.timelineSpans.map(({ startAt, endAt }) => ({
@@ -4617,168 +4536,63 @@
       chart.scrollLeft = scrollLeft;
       if (focusedKey) chart.querySelector('[data-compare-key="' + CSS.escape(focusedKey) + '"]')?.focus({ preventScroll: true });
     }
-    function renderUsageTimeline(records, colors, start, end) {
-      const times = [start, ...[6, 12, 18].map((hour) => new Date(start).setHours(hour, 0, 0, 0)), end];
-      const anchor = byId('usage-timeline-section');
-      const details = byId('usage-sessions-section');
-      if (anchor.nextElementSibling !== details) anchor.after(details);
-      const positionAxis = (axis) => {
-        for (const [index, label] of [...axis.children].entries()) {
-          label.style.insetInlineStart = `${100 * (times[index] - start) / (end - start)}%`;
-        }
-      };
-      const hours = [];
-      const hourLength = 60 * MINUTE;
-      for (let from = start; from < end; from += hourLength) {
-        const to = Math.min(from + hourLength, end);
-        const label = `${clockDate.format(from)} – ${to === end ? '24:00' : clockDate.format(to)}`;
-        const sessions = usageInRange(records, from, to);
-        const amounts = new Map();
-        let duration = 0;
-        for (const { app, start, end } of sessions) {
-          const ms = end - start;
-          amounts.set(app, (amounts.get(app) ?? 0) + ms);
-          if (usageApp === undefined || usageApp === app) duration += ms;
-        }
-        hours.push({ label, records: sessions, amounts, duration });
+    function renderUsageAppStats(devices, from, to, dayEnd, unlocks) {
+      const device = devices.find(({ id }) => id === usageStatsDeviceId) ?? devices[0];
+      const select = byId('usage-stats-device');
+      byId('usage-stats-device-wrap').hidden = devices.length < 2;
+      if (select.options.length !== devices.length || devices.some(({ id, label }, index) =>
+        select.options[index].value !== id || select.options[index].textContent !== label)) {
+        select.replaceChildren(...devices.map(({ id, label }) => Object.assign(element('option', '', label), { value: id })));
       }
-      const busiest = hours.reduce((best, hour, index) => hour.duration > hours[best].duration ? index : best, 0);
-      const active = Math.min(usageHour ?? busiest, hours.length - 1);
-      const { label, duration } = hours[active];
-      const container = byId('usage-hours');
-      const focusedHour = document.activeElement?.dataset.usageHour;
-      container.dataset.activeHour = active;
-      container.style.setProperty('--hour-count', hours.length);
-      container.replaceChildren(...hours.map(({ label, amounts, duration }, index) => {
-        const button = element('button', 'usage-hour');
-        button.type = 'button';
-        button.dataset.usageHour = index;
-        button.tabIndex = index === active ? 0 : -1;
-        button.setAttribute('aria-pressed', usageHour !== null && index === active);
-        button.setAttribute('aria-label', `${label} · ${durationText(duration)}`);
-        button.setAttribute('aria-controls', 'usage-sessions');
-        for (const [app, color] of colors) {
-          const ms = amounts.get(app);
-          if (!ms) continue;
-          const segment = element('span', 'usage-hour-part');
-          segment.style.setProperty('--slice-color', color);
-          segment.style.setProperty('--share', `${100 * ms / hourLength}%`);
-          segment.toggleAttribute('data-muted', usageApp !== undefined && usageApp !== app);
-          segment.setAttribute('aria-hidden', 'true');
-          button.append(segment);
-        }
-        button.addEventListener('click', () => {
-          setUsageHour(index);
-        });
-        return button;
-      }));
-      if (focusedHour !== undefined) container.children[active]?.focus({ preventScroll: true });
-      byId('previous-usage-hour').disabled = active <= 0;
-      byId('next-usage-hour').disabled = active >= hours.length - 1;
-      byId('usage-hour-label').textContent = label;
-      byId('usage-hour-total').textContent = duration > 0 ? durationText(duration) : tr('无记录', 'No activity');
-      positionAxis(byId('usage-hour-axis'));
-      return usageHour === null ? undefined : hours[active];
-    }
+      if (device) select.value = device.id;
+      const unlockCount = byId('usage-unlocks');
+      unlockCount.hidden = !device?.local || unlocks == null;
+      unlockCount.textContent = unlockCount.hidden ? '' : tr('当天解锁 ' + unlocks + ' 次', countLabel(unlocks, 'unlock') + ' that day');
+      const note = byId('usage-footnote');
+      note.hidden = !device;
+      note.textContent = device && !device.local ? tr('来自备份或蓝牙同步。', 'From a backup or Bluetooth sync.')
+        : device?.kind === 'computer' ? tr('按前台窗口估算。连续 5 分钟无操作后暂停计入。', 'Estimated from foreground windows. Counting pauses after five minutes of inactivity.')
+          : device ? tr('按安卓近期的前台事件估算。', 'Estimated from recent Android foreground events.') : '';
 
-    function setUsageHour(index) {
-      if (!Number.isInteger(index) || index < 0 || index >= byId('usage-hours').children.length) return;
-      usageHour = index;
-      byId('usage-sessions').scrollTop = 0;
-      renderUsageDay();
+      const apps = new Map();
+      for (const span of comparisonAppSpans(usageInRange(device?.sessions ?? [], from, to))) {
+        if (!apps.has(span.app)) apps.set(span.app, { name: span.name, duration: 0, spans: [] });
+        const app = apps.get(span.app);
+        app.duration += span.duration;
+        app.spans.push(span);
+      }
+      const ordered = [...apps].sort(([, a], [, b]) => b.duration - a.duration);
+      const palette = ['--accent', '--ring-2', '--ring-3', '--ring-4', '--ring-5', '--ring-6'];
+      const list = byId('usage-apps');
+      const focusedApp = document.activeElement?.dataset.usageApp;
+      byId('usage-empty').hidden = ordered.length !== 0;
+      list.replaceChildren(...ordered.map(([id, app], index) => {
+        const button = element('button', 'report-task-button');
+        button.type = 'button';
+        button.dataset.usageApp = id;
+        button.setAttribute('aria-haspopup', 'dialog');
+        button.addEventListener('click', () => showComparisonDetails({ device, label: device.label }, app.name, app.spans, dayEnd));
+        const count = app.spans.length;
+        const row = reportRow(app.name, tr(count + ' 个时段', countLabel(count, 'session')), app.duration,
+          button, 'var(' + palette[index % palette.length] + ')');
+        row.classList.add('usage-app');
+        row.style.setProperty('--usage-share', (100 * app.duration / ordered[0][1].duration) + '%');
+        return row;
+      }));
+      if (focusedApp !== undefined) list.querySelector('[data-usage-app="' + CSS.escape(focusedApp) + '"]')?.focus({ preventScroll: true });
     }
 
     function renderUsageDay() {
       if (!usageDay) return;
-      const { start, end } = usageDay;
-      const supplied = usageDay.devices ?? [{ id: 'local', label: tr('这台设备', 'This device'), local: true, sessions: usageDay.sessions ?? [] }];
-      const devices = supplied.map((device) => ({ ...device,
+      const { start, end, devices, unlocks } = usageDay;
+      const recorded = devices.map((device) => ({ ...device,
         sessions: usageInRange(device.sessions, start, end).sort((a, b) => a.start - b.start) }));
-      const compare = usageView === 'compare';
-      byId('usage-view-overview').setAttribute('aria-pressed', !compare);
-      byId('usage-view-compare').setAttribute('aria-pressed', compare);
-      byId('usage-overview').hidden = compare;
-      byId('usage-compare').hidden = !compare;
-      byId('usage-footnote').hidden = compare;
-      if (compare) {
-        renderUsageComparison(devices, start, end);
-        return;
-      }
-      const selected = devices.find(({ id }) => id === overviewDeviceId) ?? devices[0];
-      const select = byId('usage-overview-device');
-      byId('usage-overview-device-wrap').hidden = devices.length < 2;
-      if (select.options.length !== devices.length || devices.some(({ id, label }, i) => select.options[i].value !== id || select.options[i].textContent !== label)) {
-        select.replaceChildren(...devices.map(({ id, label }) => Object.assign(element('option', '', label), { value: id })));
-      }
-      if (selected) select.value = selected.id;
-      byId('usage-unlock-card').hidden = !selected?.local || usageDay.unlocks == null;
-      byId('usage-unlocks').textContent = usageDay.unlocks ?? '—';
-      byId('usage-footnote').textContent = selected && !selected.local ? tr('来自备份或蓝牙同步。', 'From a backup or Bluetooth sync.')
-        : selected?.kind === 'computer' ? tr('按前台窗口估算。连续 5 分钟无操作后暂停计入。', 'Estimated from foreground windows. Counting pauses after five minutes of inactivity.')
-          : selected ? tr('按安卓近期的前台事件估算。', 'Estimated from recent Android foreground events.') : '';
-      const recorded = selected?.sessions ?? [];
-      const daySessions = groupUsageSessions(recorded);
-      const apps = new Map();
-      for (const session of daySessions) {
-        if (!apps.has(session.app)) apps.set(session.app, { name: session.name, duration: 0, count: 0 });
-        const app = apps.get(session.app);
-        app.duration += session.duration;
-        app.count++;
-      }
-      const ordered = [...apps].sort(([, a], [, b]) => b.duration - a.duration);
-      const palette = ['--accent', '--ring-2', '--ring-3', '--ring-4', '--ring-5', '--ring-6'];
-      const colors = new Map(ordered.map(([id], index) => [id, `var(${palette[index % palette.length]})`]));
-      if (!apps.has(usageApp)) usageApp = undefined;
-      const total = ordered.reduce((sum, [, app]) => sum + app.duration, 0);
-      byId('usage-total').textContent = durationText(total).replace(/(\d) (?=\D)/g, '$1\u00a0');
-      byId('usage-app-count').textContent = String(apps.size);
-      byId('usage-empty').hidden = apps.size > 0;
-      const focusedApp = document.activeElement?.dataset.usageApp;
-      byId('usage-apps').replaceChildren(...ordered.map(([id, app]) => {
-        const button = element('button', 'report-task-button');
-        button.type = 'button';
-        button.dataset.usageApp = id;
-        button.setAttribute('aria-pressed', usageApp === id);
-        button.setAttribute('aria-controls', 'usage-sessions');
-        button.addEventListener('click', () => {
-          usageApp = usageApp === id ? undefined : id;
-          renderUsageDay();
-        });
-        const row = reportRow(app.name, tr(`${app.count} 个时段`, countLabel(app.count, 'session')), app.duration, button, colors.get(id));
-        row.classList.add('usage-app');
-        row.style.setProperty('--usage-share', `${100 * app.duration / ordered[0][1].duration}%`);
-        return row;
-      }));
-      if (focusedApp !== undefined) {
-        const choice = byId('usage-apps').querySelector(`[data-usage-app="${CSS.escape(focusedApp)}"]`);
-        choice?.focus({ preventScroll: true });
-      }
-      const selectedHour = renderUsageTimeline(recorded, colors, start, end);
-      const activeFilters = [selectedHour?.label, apps.get(usageApp)?.name].filter(Boolean);
-      byId('clear-usage-filter').hidden = activeFilters.length === 0;
-      const filter = byId('usage-filter');
-      filter.hidden = activeFilters.length === 0;
-      filter.textContent = activeFilters.join(' · ');
-      const rows = byId('usage-sessions');
-      const scrollTop = rows.scrollTop;
-      const sessions = selectedHour ? groupUsageSessions(selectedHour.records) : daySessions;
-      const shown = sessions.filter(({ app }) => usageApp === undefined || app === usageApp);
-      rows.replaceChildren(...shown.map(({ app, name, start, end: finished, duration }) => {
-        const clock = duration < MINUTE ? clockSeconds : clockDate;
-        const until = finished === end ? '24:00' : clock.format(finished);
-        return reportRow(name, `${clock.format(start)} – ${until}`, duration, null, colors.get(app));
-      }));
-      rows.scrollTop = scrollTop;
-      byId('usage-sessions-empty').hidden = shown.length !== 0;
-      rows.closest('section').hidden = apps.size === 0;
+      renderUsageComparison(recorded, start, end, unlocks);
     }
-
     function changeUsageDay(delta) {
       usageOffset = Math.min(6, Math.max(0, usageOffset + delta));
       usageDay = null;
       byId('usage-data').hidden = true;
-      usageApp = undefined;
-      usageHour = undefined;
       refreshUsage();
     }
 
@@ -4787,13 +4601,6 @@
     byId('nav-usage').addEventListener('click', () => changeView('usage'));
     byId('previous-usage-day').addEventListener('click', () => changeUsageDay(1));
     byId('next-usage-day').addEventListener('click', () => changeUsageDay(-1));
-    for (const mode of ['overview', 'compare']) {
-      byId(`usage-view-${mode}`).addEventListener('click', () => {
-        if (usageView === mode) return;
-        usageView = mode;
-        renderUsageDay();
-      });
-    }
     byId('comparison-period').addEventListener('change', renderUsageDay);
     byId('add-activity-period').addEventListener('click', () => openActivityAssignment());
     byId('activity-assign-form').addEventListener('submit', saveActivityAssignment);
@@ -4809,28 +4616,9 @@
       renderUsageDay();
       showToast(tr('已关闭此应用的自动归类。', 'Auto-assignment for this app is off.'));
     });
-    byId('usage-overview-device').addEventListener('change', (event) => {
-      overviewDeviceId = event.target.value;
-      usageHour = undefined;
-      usageApp = undefined;
+    byId('usage-stats-device').addEventListener('change', (event) => {
+      usageStatsDeviceId = event.target.value;
       renderUsageDay();
-    });
-    const activeUsageHour = () => Number(byId('usage-hours').dataset.activeHour);
-    byId('previous-usage-hour').addEventListener('click', () => setUsageHour(activeUsageHour() - 1));
-    byId('next-usage-hour').addEventListener('click', () => setUsageHour(activeUsageHour() + 1));
-    byId('usage-hours').addEventListener('keydown', (event) => {
-      const direction = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-      if (!direction) return;
-      event.preventDefault();
-      setUsageHour(activeUsageHour() + direction);
-    });
-    byId('clear-usage-filter').addEventListener('click', () => {
-      const current = usageApp;
-      usageApp = undefined;
-      usageHour = null;
-      renderUsageDay();
-      const app = current === undefined ? null : byId('usage-apps').querySelector(`[data-usage-app="${CSS.escape(current)}"]`);
-      (app ?? byId('usage-sessions-title')).focus({ preventScroll: true });
     });
     byId('toggle-sidebar').addEventListener('click', () => {
       if (mobileLayout.matches) {
@@ -4846,8 +4634,6 @@
     mobileLayout.addEventListener('change', () => {
       drawerOpen = false;
       renderSidebar();
-      if (!mobileLayout.matches) usageHour = undefined;
-      if (view === 'usage') renderUsageDay();
     });
     document.addEventListener('keydown', (event) => {
       if (!drawerOpen || document.querySelector('dialog[open]')) return;

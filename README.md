@@ -20,7 +20,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | iPhone、iPad、Mac | [打开一刻网页 App](https://woshibiantai06.github.io/yike-focus/)。iPhone 和 iPad 用 Safari 加到主屏幕，Mac 可在 Safari 加到程序坞。 |
 
 - Windows 可在「设置」开启「登录 Windows 时打开一刻」。
-- 从侧栏打开「设备用时」。点小时柱图查看应用和时段，点「时间轴对比」查看同一小时内的专注记录和设备活动。对比页按当天已有的设备记录显示可收起的列。安卓授权后可查看应用时段和解锁次数。Windows 开启记录后统计前台窗口用时，连续 5 分钟无操作后暂停计入。
+- 从侧栏打开「设备用时」，在同一张时间轴里查看专注记录和设备活动。设备列可以收起，时间轴下方的「按应用统计」随所选设备和时段切换，点击应用可看使用明细。安卓授权后也可查看当天解锁次数。Windows 开启记录后统计前台窗口用时，连续 5 分钟无操作后暂停计入。
 - 在「备份与迁移」勾选包含设备用时，可以用备份文件或现有蓝牙同步交换最近 7 天的设备活动。点对比页上的应用时段可计入任务，或给该设备上的应用设置自动归类。纸质学习可以补记起止时间。
 - 在**设置 → 语言 / Language**中切换简体中文和英文。
 - 专注默认 25 分钟、短休息 5 分钟，四轮后长休息 15 分钟。正向计时手动完成，休息默认 10 分钟。
@@ -49,7 +49,7 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 | iPhone, iPad and Mac | [Open the Yike web app](https://woshibiantai06.github.io/yike-focus/). In Safari, add it to the Home Screen on iPhone or iPad, or to the Dock on Mac. |
 
 - On Windows, enable **Open Yike when I sign in to Windows** in Settings.
-- Open **Device activity** in the sidebar. Select an hourly bar for app activity details or compare focus and app sessions by hour. Each device with activity has a collapsible column. Android shows recent system activity and unlocks after usage access is granted. Windows records foreground app time when enabled and pauses after five minutes of inactivity.
+- Open **Device activity** in the sidebar to compare focus and app sessions by hour. Each device with activity has a collapsible column. The **By app** list follows the selected device and time range, and each app opens its session details. Android also shows daily unlocks after usage access is granted. Windows records foreground app time when enabled and pauses after five minutes of inactivity.
 - Opt in to include the last seven days of device activity in backups and Bluetooth sync. Select an app session to log time to a task or set up auto-assignment for that app on its device. Enter a time range to log offline study.
 - Switch between Simplified Chinese and English in **Settings → 语言 / Language**.
 - Countdown mode defaults to 25 minutes of focus, a 5-minute break, and a 15-minute break after every four sessions. Count-up sessions end manually and have a 10-minute break by default.
