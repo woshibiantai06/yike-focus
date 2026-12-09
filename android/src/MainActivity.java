@@ -87,6 +87,16 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public String activityExclusions() {
+            return DeviceUsage.exclusionStatus(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public String setActivityExclusion(String app, String name, boolean excluded) {
+            return DeviceUsage.setExclusion(MainActivity.this, app, name, excluded);
+        }
+
+        @JavascriptInterface
         public String activityDeviceKind() {
             return getApplicationContext().getResources().getConfiguration().smallestScreenWidthDp >= 600
                 ? "tablet" : "phone";

@@ -856,6 +856,7 @@
     #usage-unlocks { color: var(--muted); font-size: 12px; }
     .activity-assignment-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .activity-detail-action { margin-inline-start: 4px; white-space: nowrap; }
+    #usage-compare-details .history-controls { flex-wrap: wrap; justify-content: flex-end; }
     .backup-activity-option { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; }
     #usage-compare-details { max-height: calc(100dvh - 28px); overflow: auto; }
     #usage-compare-detail-items .comparison-detail-block { display: block; }
@@ -1357,6 +1358,7 @@
             <output id="usage-date"></output>
             <button type="button" class="icon-button small" id="next-usage-day" aria-label="后一天"><i class="ico arrow" aria-hidden="true"></i></button>
           </div>
+          <button type="button" class="soft-button" id="open-usage-exclusions" aria-haspopup="dialog" hidden>黑名单</button>
         </div>
         <section class="report-card" id="usage-setup" hidden>
           <h2 id="usage-setup-title"></h2>
@@ -1404,6 +1406,17 @@
     </div>
     <ul class="data-list" id="usage-compare-detail-items"></ul>
     <section id="comparison-overlaps" hidden><h3>同一时段的应用</h3><ul class="data-list" id="comparison-overlap-items"></ul></section>
+  </dialog>
+
+  <dialog id="usage-exclusions" aria-labelledby="usage-exclusions-title">
+    <div class="dialog-header">
+      <h2 id="usage-exclusions-title">设备用时黑名单</h2>
+      <button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button>
+    </div>
+    <p class="report-subtitle">屏蔽后，本机停止记录该应用的用时，已有记录会保留。</p>
+    <p class="empty" id="usage-exclusions-empty" hidden>暂无已屏蔽应用。</p>
+    <ul class="data-list" id="usage-exclusion-items"></ul>
+    <p class="report-subtitle" id="usage-exclusions-result" role="status" hidden></p>
   </dialog>
 
   <dialog id="activity-assign" aria-labelledby="activity-assign-title">
@@ -1616,6 +1629,9 @@
       '关闭自动归类': 'Turn off auto-assignment', '此应用自动归类': 'Auto-assign this app', '只计入这次': 'Log once',
       '备份和蓝牙同步时包含近 7 天设备用时': 'Include 7 days of device activity in backups and Bluetooth sync',
       '按应用统计': 'By app', '这个时段没有应用记录。': 'No app activity in this time range.',
+      '黑名单': 'Excluded apps', '设备用时黑名单': 'Excluded apps on this device',
+      '屏蔽后，本机停止记录该应用的用时，已有记录会保留。': 'This device stops logging excluded apps. Existing activity is kept.',
+      '暂无已屏蔽应用。': 'No excluded apps.',
       '短休息': 'Short break', '长休息': 'Long break', '休息': 'Break', '结束': 'End',
       '重置计时': 'Reset timer', '下一轮任务': 'Next task', '今日专注': 'Focus today',
       '本组进度': 'Cycle progress', '重置本组进度': 'Reset cycle progress', '重置': 'Reset',
@@ -1678,6 +1694,7 @@
     let usageDay;
     let usageRequest = 0;
     let usageStatsDeviceId;
+    let usageExclusions;
     const collapsedUsageDevices = new Set(state.collapsedUsageDevices ?? []);
     let activityAssignment;
     let lastActivityRefresh = 0;
@@ -4123,6 +4140,68 @@
       }
     }
 
+    function usageAppExcluded(app) {
+      return usageExclusions?.some((entry) => desktopUsage ? entry.app.toLowerCase() === app.toLowerCase() : entry.app === app);
+    }
+
+    function renderUsageExclusions() {
+      const apps = [...(usageExclusions ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+      byId('usage-exclusions-empty').hidden = apps.length > 0;
+      byId('usage-exclusion-items').replaceChildren(...apps.map((entry) => {
+        const row = element('li');
+        const restore = element('button', 'soft-button activity-detail-action', tr('恢复记录', 'Resume logging'));
+        restore.type = 'button';
+        restore.addEventListener('click', () => setUsageExclusion(entry, false, restore));
+        row.append(element('strong', 'data-name', entry.name), restore);
+        return row;
+      }));
+    }
+
+    function readUsageExclusions(result) {
+      if (result.status !== 'ready' || !Array.isArray(result.exclusions)) throw new Error('Exclusions unavailable');
+      usageExclusions = result.exclusions;
+    }
+
+    async function openUsageExclusions() {
+      const button = byId('open-usage-exclusions');
+      button.disabled = true;
+      try {
+        readUsageExclusions(desktopUsage ? await desktopRequest('/exclusions') : JSON.parse(nativeTimer.activityExclusions()));
+        renderUsageExclusions();
+        byId('usage-exclusions-result').hidden = true;
+        byId('usage-exclusions').showModal();
+      } catch {
+        showToast(tr('无法读取黑名单，请重新打开一刻后重试。', 'Could not load excluded apps. Reopen Yike and try again.'));
+      } finally {
+        button.disabled = false;
+      }
+    }
+
+    async function setUsageExclusion({ app, name }, excluded, button) {
+      button.disabled = true;
+      try {
+        const params = new URLSearchParams({ app, name });
+        readUsageExclusions(desktopUsage ? await desktopRequest(`/exclusions/${excluded ? 'on' : 'off'}?${params}`, 'POST')
+          : JSON.parse(nativeTimer.setActivityExclusion(app, name, excluded)));
+        if (byId('usage-compare-details').open) byId('usage-compare-details').close();
+        if (byId('usage-exclusions').open) {
+          renderUsageExclusions();
+          byId('usage-exclusions-result').hidden = true;
+          (byId('usage-exclusion-items').querySelector('button') ?? byId('usage-exclusions').querySelector('[data-close]')).focus();
+        }
+        await refreshUsage();
+        showToast(excluded ? tr(`已屏蔽「${name}」`, `Excluded ${name}`) : tr(`已恢复记录「${name}」`, `Resumed logging ${name}`));
+      } catch {
+        const message = tr('更新屏蔽状态失败，请重试。', 'Could not update the exclusion. Try again.');
+        if (byId('usage-exclusions').open) {
+          byId('usage-exclusions-result').textContent = message;
+          byId('usage-exclusions-result').hidden = false;
+        } else showToast(message);
+      } finally {
+        button.disabled = false;
+      }
+    }
+
     async function refreshUsage() {
       const request = ++usageRequest;
       const date = shiftDays(new Date(), -usageOffset);
@@ -4134,6 +4213,7 @@
       const android = Boolean(nativeTimer?.deviceUsage);
       const local = localActivityDevice();
       byId('usage-status').textContent = local ? activityDeviceLabel(local.kind, true) : '';
+      byId('open-usage-exclusions').hidden = !(desktopUsage || nativeTimer?.activityExclusions);
       byId('usage-range').hidden = false;
       if (usageDay && usageDay.start !== start) byId('usage-data').hidden = true;
       let data;
@@ -4144,6 +4224,7 @@
         data = { status: 'error' };
       }
       if (request !== usageRequest || view !== 'usage') return;
+      if (Array.isArray(data.exclusions)) usageExclusions = data.exclusions;
       byId('usage-data').hidden = false;
       if (data.status === 'permission') {
         usageSetup(tr('允许读取应用使用情况', 'Allow access to app activity'),
@@ -4414,6 +4495,16 @@
         });
         const controls = element('span', 'history-controls');
         controls.append(row.lastElementChild, action);
+        if (lane.device.local && usageExclusions) {
+          const excluded = usageAppExcluded(span.app);
+          const exclude = element('button', 'text-button activity-detail-action', excluded ? tr('已屏蔽', 'Excluded') : tr('屏蔽', 'Exclude'));
+          exclude.type = 'button';
+          exclude.disabled = excluded;
+          exclude.setAttribute('aria-label', excluded ? tr(`已屏蔽 ${span.name}`, `${span.name} is excluded`)
+            : tr(`屏蔽 ${span.name}`, `Exclude ${span.name}`));
+          exclude.addEventListener('click', () => setUsageExclusion(span, true, exclude));
+          controls.append(exclude);
+        }
         row.append(controls);
       }
       return row;
@@ -4659,6 +4750,7 @@
     byId('nav-timer').addEventListener('click', () => changeView('timer'));
     byId('nav-report').addEventListener('click', () => changeView('report'));
     byId('nav-usage').addEventListener('click', () => changeView('usage'));
+    byId('open-usage-exclusions').addEventListener('click', openUsageExclusions);
     byId('previous-usage-day').addEventListener('click', () => changeUsageDay(1));
     byId('next-usage-day').addEventListener('click', () => changeUsageDay(-1));
     byId('comparison-period').addEventListener('change', renderUsageDay);
