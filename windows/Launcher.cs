@@ -11,6 +11,7 @@ using Microsoft.Win32;
 internal static class Launcher
 {
     private const int RestoreWindow = 9;
+    private const int CloseWindow = 0x0010;
     private static readonly Regex TimerTitle = new Regex(
         @"^\d+:\d{2}(?::\d{2})? · [^·]+ · (?:一刻|Yike)$", RegexOptions.CultureInvariant);
 
@@ -36,6 +37,29 @@ internal static class Launcher
 
     [DllImport("user32.dll")]
     private static extern bool SetForegroundWindow(IntPtr window);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
+
+    internal static void ReopenFromTray(string launcher, string page, string browser)
+    {
+        try
+        {
+            using (Process.Start(new ProcessStartInfo(launcher, DeviceUsage.Quote(page) + " " + DeviceUsage.Quote(browser))
+                { UseShellExecute = false, CreateNoWindow = true })) {}
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            MessageBox.Show("找不到一刻的启动器，请从应用所在文件夹重新打开。\nOpen Yike again from its app folder.",
+                "一刻 · Yike", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+    }
+
+    internal static void CloseFromTray()
+    {
+        IntPtr window = FindYikeWindow();
+        if (window != IntPtr.Zero) PostMessage(window, CloseWindow, IntPtr.Zero, IntPtr.Zero);
+    }
 
     [STAThread]
     private static void Main(string[] args)

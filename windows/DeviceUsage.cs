@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -13,6 +14,7 @@ using System.Text;
 using System.Threading;
 using System.Web;
 using System.Web.Script.Serialization;
+using System.Windows.Forms;
 using Microsoft.Win32;
 
 internal sealed class DeviceUsage
@@ -24,6 +26,7 @@ internal sealed class DeviceUsage
     private const string RunName = "YikeFocus";
     private const int IdleLimit = 5 * 60 * 1000;
     private const string ExclusionsRoute = "/exclusions/v2";
+    private const string TrayRoute = "/tray";
     private static readonly string DirectoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YikeFocus", "device-usage");
     private static readonly string ConnectionPath = Path.Combine(DirectoryPath, "connection");
@@ -139,7 +142,9 @@ internal sealed class DeviceUsage
 
     internal static string Connect(string page, string browser, string launcher)
     {
-        string connection = ReadConnection(ExclusionsRoute);
+        string tray = TrayRoute + "?launcher=" + Uri.EscapeDataString(launcher) + "&page=" + Uri.EscapeDataString(page)
+            + "&browser=" + Uri.EscapeDataString(browser);
+        string connection = ReadConnection(tray);
         if (connection != null) return connection;
         if (ReadConnection("/status") != null) Stop();
         Directory.CreateDirectory(DirectoryPath);
@@ -157,7 +162,7 @@ internal sealed class DeviceUsage
             while (clock.ElapsedMilliseconds < 1800)
             {
                 Thread.Sleep(75);
-                connection = ReadConnection(ExclusionsRoute);
+                connection = ReadConnection(tray);
                 if (connection != null) return connection;
             }
         }
@@ -226,21 +231,7 @@ internal sealed class DeviceUsage
             var worker = new Thread(() => Respond(listener, token)) { IsBackground = true };
             worker.Start();
             SystemEvents.SessionSwitch += OnSessionSwitch;
-            try
-            {
-                while (!stop.WaitOne(2000))
-                {
-                    lock (gate)
-                    {
-                        try
-                        {
-                            if (enabled && !locked) Sample();
-                            if (lastCleanup != DateTime.Today) CleanOldFiles();
-                        }
-                        catch (IOException) {}
-                    }
-                }
-            }
+            try { RunTray(stop); }
             finally
             {
                 SystemEvents.SessionSwitch -= OnSessionSwitch;
@@ -249,6 +240,58 @@ internal sealed class DeviceUsage
                 lock (gate) Flush();
                 File.Delete(ConnectionPath);
             }
+        }
+    }
+
+    private void RunTray(EventWaitHandle stop)
+    {
+        bool chinese = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "zh";
+        using (var context = new ApplicationContext())
+        using (var icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath))
+        using (var menu = new ContextMenuStrip())
+        using (var tray = new NotifyIcon { Icon = icon ?? SystemIcons.Application, ContextMenuStrip = menu })
+        using (var tick = new System.Windows.Forms.Timer { Interval = 2000 })
+        {
+            var status = menu.Items.Add("");
+            status.Enabled = false;
+            Action open = () => Launcher.ReopenFromTray(launcher, page, browser);
+            menu.Items.Add(chinese ? "打开一刻" : "Open Yike", null, (sender, args) => open());
+            menu.Items.Add(new ToolStripSeparator());
+            menu.Items.Add(chinese ? "退出一刻" : "Quit Yike", null, (sender, args) =>
+            {
+                Launcher.CloseFromTray();
+                context.ExitThread();
+            });
+            Action updateStatus = () =>
+            {
+                bool recording;
+                lock (gate) recording = enabled;
+                status.Text = recording
+                    ? (chinese ? "设备用时记录已开启" : "Device activity recording on")
+                    : (chinese ? "设备用时记录已关闭" : "Device activity recording off");
+                tray.Text = (chinese ? "一刻 · " : "Yike · ") + status.Text;
+            };
+            menu.Opening += (sender, args) => updateStatus();
+            tray.MouseClick += (sender, args) => { if (args.Button == MouseButtons.Left) open(); };
+            tick.Tick += (sender, args) =>
+            {
+                if (stop.WaitOne(0)) { context.ExitThread(); return; }
+                lock (gate)
+                {
+                    try
+                    {
+                        if (enabled && !locked) Sample();
+                        if (lastCleanup != DateTime.Today) CleanOldFiles();
+                    }
+                    catch (IOException) {}
+                }
+                updateStatus();
+            };
+            updateStatus();
+            tray.Visible = true;
+            tick.Start();
+            Application.Run(context);
+            tray.Visible = false;
         }
     }
 
@@ -344,6 +387,18 @@ internal sealed class DeviceUsage
                 result = Status();
             }
             else if (request.HttpMethod == "GET" && path == "/status") result = Status();
+            else if (request.HttpMethod == "GET" && path == TrayRoute)
+            {
+                var query = HttpUtility.ParseQueryString(request.Url.Query, Encoding.UTF8);
+                if (!String.Equals(query["launcher"], launcher, StringComparison.OrdinalIgnoreCase)
+                    || !String.Equals(query["page"], page, StringComparison.OrdinalIgnoreCase)
+                    || !String.Equals(query["browser"], browser, StringComparison.OrdinalIgnoreCase))
+                {
+                    response.StatusCode = 409;
+                    return;
+                }
+                result = Status();
+            }
             else if (request.HttpMethod == "GET" && (path == "/exclusions" || path == ExclusionsRoute)) result = ExclusionStatus();
             else if (request.HttpMethod == "POST" && (path == "/exclusions/on" || path == "/exclusions/off"))
             {

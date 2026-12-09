@@ -4270,7 +4270,7 @@
       } else {
         if (desktopUsage) {
           usageSetup(data.recording ? tr('正在记录前台应用', 'Recording foreground apps') : tr('设备记录已暂停', 'Activity recording is off'),
-            data.recording ? tr('关闭一刻窗口后也会继续记录。', 'Recording continues when you close the Yike window.')
+            data.recording ? tr('关掉窗口后会继续记录，可在 Windows 系统托盘查看状态。', 'Recording continues after closing the window. Check its status in the Windows system tray.')
               : tr('开启后从现在开始记录，已有时段仍可查看。', 'Recording starts when you enable it. Existing sessions remain available.'),
             data.recording ? tr('暂停记录', 'Pause recording') : tr('开启记录', 'Start recording'), () => setUsageRecording(!data.recording));
         } else usageSetup();
