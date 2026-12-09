@@ -855,6 +855,7 @@
     .activity-assignment-range { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .activity-detail-action { margin-inline-start: 4px; white-space: nowrap; }
     #usage-compare-details .history-controls { flex-wrap: wrap; justify-content: flex-end; }
+    #focus-deduction-preview { margin-top: 9px; }
     .backup-activity-option { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; }
     #usage-compare-details { max-height: calc(100dvh - 28px); overflow: auto; }
     #usage-compare-detail-items .comparison-detail-block { display: block; }
@@ -1421,6 +1422,7 @@
     <form id="activity-assign-form">
       <div class="dialog-header"><h2 id="activity-assign-title">计入任务</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
       <p class="report-subtitle" id="activity-assign-context"></p>
+      <p class="report-subtitle" id="activity-add-preview" hidden></p>
       <div class="activity-assignment-range" id="activity-manual-range" hidden>
         <label class="field">开始时间<input id="activity-start" type="time"></label>
         <label class="field">结束时间<input id="activity-end" type="time"></label>
@@ -1433,6 +1435,16 @@
         <button type="submit" class="soft-button" id="save-activity-rule" value="rule">此应用自动归类</button>
         <button type="submit" class="primary" id="save-activity-once" value="once">只计入这次</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog id="focus-deduction" aria-labelledby="focus-deduction-title">
+    <form id="focus-deduction-form">
+      <div class="dialog-header"><h2 id="focus-deduction-title">从专注扣除</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+      <p class="report-subtitle" id="focus-deduction-context"></p>
+      <p class="report-subtitle" id="focus-deduction-preview"></p>
+      <p class="report-subtitle" id="focus-deduction-result" role="status" hidden></p>
+      <div class="dialog-actions"><button type="button" class="soft-button" data-close autofocus>取消</button><button type="submit" class="primary">确认扣除</button></div>
     </form>
   </dialog>
 
@@ -1625,6 +1637,7 @@
       '同一时段的应用': 'Apps used during this time',
       '补记时段': 'Log a time range', '计入任务': 'Log to a task', '开始时间': 'Start time', '结束时间': 'End time',
       '关闭自动归类': 'Turn off auto-assignment', '此应用自动归类': 'Auto-assign this app', '只计入这次': 'Log once',
+      '从专注扣除': 'Subtract from focus', '确认扣除': 'Confirm deduction',
       '备份和蓝牙同步时包含近 7 天设备用时': 'Include 7 days of device activity in backups and Bluetooth sync',
       '按应用统计': 'By app', '这个时段没有应用记录。': 'No app activity in this time range.',
       '黑名单': 'Excluded apps', '设备用时黑名单': 'Excluded apps on this device',
@@ -1695,6 +1708,7 @@
     let usageExclusions;
     const collapsedUsageDevices = new Set(state.collapsedUsageDevices ?? []);
     let activityAssignment;
+    let pendingFocusDeduction;
     let lastActivityRefresh = 0;
     let drawerOpen = false;
     let reportPeriod = 'week';
@@ -1821,8 +1835,9 @@
     }
 
     function backupData(state, activity = []) {
-      const { tasks, folders, taskOrder, records } = state;
-      return { tasks, folders, taskOrder, records, ...(activity.length && { activity }) };
+      const { tasks, folders, taskOrder, records, focusAdjustments } = state;
+      return { tasks, folders, taskOrder, records, ...(activity.length && { activity }),
+        ...(focusAdjustments?.length && { focusAdjustments }) };
     }
 
     function backupJSON(date = new Date(), activity = []) {
@@ -1864,7 +1879,7 @@
       const file = JSON.parse(text.replace(/^\uFEFF/, ''));
       if (file?.format !== BACKUP_FORMAT) throw new Error('format');
       if (file.version !== 1) throw new Error('version');
-      const { tasks, folders, taskOrder, records, activity = [] } = file.data ?? {};
+      const { tasks, folders, taskOrder, records, activity = [], focusAdjustments = [] } = file.data ?? {};
       const validId = (id) => typeof id === 'string' && /^[a-zA-Z0-9_-]{1,120}$/.test(id);
       const optionalText = (x) => x == null || typeof x === 'string';
       const validTime = (time) => Number.isFinite(time) && time > 0 && time < 8.64e15;
@@ -1889,7 +1904,12 @@
           && validTime(span.start) && validTime(span.end) && span.start >= day.start && span.end <= day.end && span.end > span.start))) {
         throw new Error('format');
       }
-      return { tasks, folders, taskOrder, records, activity };
+      if (!Array.isArray(focusAdjustments) || !focusAdjustments.every((entry) => validId(entry?.id) && validTime(entry.at)
+        && ['deduct', 'restore'].includes(entry.action) && Array.isArray(entry.spans) && entry.spans.length
+        && entry.spans.every((span) => validTime(span?.startAt) && validTime(span?.endAt) && span.endAt > span.startAt))) {
+        throw new Error('format');
+      }
+      return { tasks, folders, taskOrder, records, activity, focusAdjustments };
     }
 
     function backupImport(text, nearby = false) {
@@ -1918,6 +1938,9 @@
       }
       for (const record of automatic.values()) recordsById.set(record.id, record);
       const records = [...recordsById.values()];
+      const previousAdjustments = state.focusAdjustments ?? [];
+      const focusAdjustments = merge(previousAdjustments, incoming.focusAdjustments);
+      const adjustmentsChanged = focusAdjustments.length > previousAdjustments.length;
       const shared = state.sharedUsage ?? [];
       const sharedUsage = mergeActivityDays(shared, incoming.activity.filter(({ id }) => id !== state.usageDeviceId));
       const activityChanged = sharedUsage.some((day) => !shared.includes(day));
@@ -1926,7 +1949,7 @@
       const oldRecords = new Map(state.records.map((record) => [record.id, record]));
       const addedRecords = records.filter(({ id }) => !oldRecords.has(id)).length;
       const recordsChanged = records.length !== state.records.length || records.some((record) => oldRecords.get(record.id) !== record);
-      if (!addedTasks && !addedFolders && !recordsChanged && !activityChanged) {
+      if (!addedTasks && !addedFolders && !recordsChanged && !activityChanged && !adjustmentsChanged) {
         setBackupResult(nearby ? tr('同步完成，本机已包含这些记录。', 'Synced. This device already has these items.')
           : tr('这份备份没有新增内容。', 'This backup has no new items.'));
         return true;
@@ -1934,7 +1957,7 @@
       const ids = new Set([...tasks, ...folders].map(({ id }) => id));
       const taskOrder = [...new Set([...state.taskOrder, ...incoming.taskOrder, ...ids])].filter((id) => ids.has(id));
       records.sort((a, b) => a.endAt - b.endAt);
-      if (!saveState({ ...state, tasks, folders, records, taskOrder, sharedUsage })) {
+      if (!saveState({ ...state, tasks, folders, records, taskOrder, sharedUsage, focusAdjustments })) {
         setBackupResult(tr('本机无法保存新记录，导入未完成。', 'Import did not finish because this device could not save the new data.'));
         return false;
       }
@@ -1945,8 +1968,8 @@
       if (view === 'report') renderReport();
       if (view === 'usage') refreshUsage();
       setBackupResult(tr(
-        `已合并 ${addedTasks} 项任务、${addedFolders} 个文件夹、${addedRecords} 条专注记录。${activityChanged ? '设备用时已更新。' : ''}`,
-        `Merged ${countLabel(addedTasks, 'task')}, ${countLabel(addedFolders, 'folder')}, and ${countLabel(addedRecords, 'focus session')}.${activityChanged ? ' Device activity updated.' : ''}`
+        `已合并 ${addedTasks} 项任务、${addedFolders} 个文件夹、${addedRecords} 条专注记录。${adjustmentsChanged ? '专注扣除已更新。' : ''}${activityChanged ? '设备用时已更新。' : ''}`,
+        `Merged ${countLabel(addedTasks, 'task')}, ${countLabel(addedFolders, 'folder')}, and ${countLabel(addedRecords, 'focus session')}.${adjustmentsChanged ? ' Focus deductions updated.' : ''}${activityChanged ? ' Device activity updated.' : ''}`
       ));
       return true;
     }
@@ -3016,9 +3039,12 @@
       minutes.setCustomValidity('');
       byId('actual-seconds').value = seconds % 60;
       byId('save-focus-and-end').hidden = Boolean(record);
+      const deducted = record && intervalsDuration(intersectIntervals(mergeIntervals(recordIntervals(record)), focusDeductions()));
       byId('focus-duration-note').textContent = record
         ? tr('填入实际时长。缩短时会去掉末尾多记的时间。', 'Enter the actual duration. Shortening removes time from the end.')
         : tr('填入实际时长。忘了停表时，可以直接保存并结束。', 'Enter the actual duration. If you forgot to stop the timer, you can save and finish here.');
+      if (deducted) byId('focus-duration-note').textContent = tr(`这里调整原始时长。报告已从这条记录扣除 ${durationText(deducted)}。`,
+        `This edits the original duration. Reports already deduct ${durationText(deducted)} from this record.`);
       byId('focus-duration-dialog').showModal();
       minutes.select();
     }
@@ -3349,8 +3375,8 @@
       const dayEnd = end.getTime();
       const result = [];
       for (const record of reportRecords()) {
-        const estimated = !record.focusSpans?.length;
-        const spans = estimated ? [{ startAt: record.endAt - record.duration, endAt: record.endAt }] : record.focusSpans;
+        const estimated = record.estimated || !record.focusSpans?.length;
+        const spans = recordIntervals(record);
         const visible = [];
         for (const span of spans) {
           const startAt = Math.max(span.startAt, dayStart);
@@ -3765,7 +3791,8 @@
         const name = times ? nameFor(record) : taskName ?? nameFor(record);
         const activityDetail = record.source === 'activity-auto' ? tr(' · 应用自动记录', ' · From app activity')
           : activityEntry(record) ? tr(' · 补记', ' · Added afterward') : '';
-        const row = reportRow(name, detail + kindDetail + activityDetail, duration, null, colorFor(record));
+        const deductionDetail = record.deducted ? tr(` · 已扣 ${durationText(record.deducted)}`, ` · ${durationText(record.deducted)} deducted`) : '';
+        const row = reportRow(name, detail + kindDetail + activityDetail + deductionDetail, duration, null, colorFor(record));
         if (record.source === 'activity-auto') {
           entries.append(row);
           continue;
@@ -4318,25 +4345,72 @@
       });
     }
 
-    function activityRecord(id, taskId, source, focusSpans) {
-      return { id, ...sessionAssignment(taskId), source, focusSpans,
-        endAt: focusSpans.at(-1).endAt, duration: focusSpans.reduce((total, span) => total + span.endAt - span.startAt, 0) };
+    function intersectIntervals(spans, covered) {
+      const intersections = [];
+      for (const span of spans) {
+        for (const block of covered) {
+          if (block.endAt <= span.startAt) continue;
+          if (block.startAt >= span.endAt) break;
+          intersections.push({ startAt: Math.max(span.startAt, block.startAt), endAt: Math.min(span.endAt, block.endAt) });
+        }
+      }
+      return intersections;
     }
 
-    function reportRecords() {
+    const intervalsDuration = (spans) => spans.reduce((total, span) => total + span.endAt - span.startAt, 0);
+
+    function focusCoverage(records) {
+      return mergeIntervals(records.flatMap(recordIntervals));
+    }
+
+    function focusDeductions() {
+      const adjustments = [...(state.focusAdjustments ?? [])].sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+      return adjustments.reduce((deductions, entry) => entry.action === 'deduct'
+        ? mergeIntervals([...deductions, ...entry.spans])
+        : uncoveredIntervals(deductions, mergeIntervals(entry.spans)), []);
+    }
+
+    function appendFocusAdjustment(action, spans) {
+      const previous = state.focusAdjustments ?? [];
+      const at = previous.reduce((next, entry) => Math.max(next, entry.at + 1), Date.now());
+      return [...previous, { id: newId(), at, action, spans }];
+    }
+
+    function activityRecord(id, taskId, source, focusSpans) {
+      return { id, ...sessionAssignment(taskId), source, focusSpans,
+        endAt: focusSpans.at(-1).endAt, duration: intervalsDuration(focusSpans) };
+    }
+
+    function reportRecords(deductions = focusDeductions()) {
       const imported = state.records.filter(activityEntry);
-      if (!imported.length) return state.records;
-      const records = state.records.filter((record) => !activityEntry(record));
-      let covered = mergeIntervals(records.flatMap(recordIntervals));
+      if (!imported.length && !deductions.length) return state.records;
+      const records = imported.length ? state.records.filter((record) => !activityEntry(record)) : state.records;
+      let covered = imported.length ? focusCoverage(records) : [];
       imported.sort((a, b) => Number(a.source === 'activity-auto') - Number(b.source === 'activity-auto') || a.endAt - b.endAt || a.id.localeCompare(b.id));
       for (const record of imported) {
         const focusSpans = uncoveredIntervals(mergeIntervals(recordIntervals(record)), covered);
         if (!focusSpans.length) continue;
         covered = mergeIntervals([...covered, ...focusSpans]);
         records.push({ ...record, focusSpans, endAt: focusSpans.at(-1).endAt,
-          duration: focusSpans.reduce((total, span) => total + span.endAt - span.startAt, 0) });
+          duration: intervalsDuration(focusSpans) });
       }
-      return records;
+      if (!deductions.length) return records;
+      return records.flatMap((record) => {
+        const spans = recordIntervals(record);
+        const focusSpans = uncoveredIntervals(spans, deductions);
+        if (!focusSpans.length) return [];
+        const duration = intervalsDuration(focusSpans);
+        const deducted = intervalsDuration(spans) - duration;
+        return [deducted ? { ...record, duration, focusSpans, deducted, estimated: record.estimated || !record.focusSpans?.length } : record];
+      });
+    }
+
+    function activityAddition(parts) {
+      const deductions = focusDeductions();
+      const added = uncoveredIntervals(parts, focusCoverage(reportRecords(deductions)));
+      const restored = intersectIntervals(added, deductions);
+      const newParts = restored.length ? uncoveredIntervals(added, focusCoverage(reportRecords([]))) : added;
+      return { added, restored, newParts };
     }
 
     function activityRuleKey(device, app) {
@@ -4396,6 +4470,17 @@
         ? `${span.name} · ${device.label} · ${activityDetailLabel(span, day.end)} · ${durationText(span.duration)}`
           + (rule ? tr(' · 已开启自动归类', ' · Auto-assignment on') : '')
         : fullDate.format(day.start);
+      const preview = byId('activity-add-preview');
+      preview.hidden = !device;
+      if (device) {
+        const { added, newParts } = activityAddition(mergeIntervals(span.parts));
+        const newTime = intervalsDuration(added);
+        const restoredTime = newTime - intervalsDuration(newParts);
+        preview.textContent = newTime ? tr(`本次增加 ${durationText(newTime)}。`, `This adds ${durationText(newTime)}.`)
+          + (restoredTime ? tr(`其中 ${durationText(restoredTime)} 会恢复到原任务。`, ` ${durationText(restoredTime)} returns to the original tasks.`)
+            : tr('重叠的时段保留原任务。', ' Overlapping time stays with its original tasks.'))
+          : tr('这段时间已计入专注。', 'This time is already included in focus.');
+      }
       byId('activity-manual-range').hidden = Boolean(device);
       if (!device) {
         const latest = Math.min(Date.now(), day.end);
@@ -4444,21 +4529,29 @@
       const automatic = device && event.submitter?.value === 'rule';
       const parts = device ? mergeIntervals(span.parts) : enteredActivityInterval(day);
       if (!parts.length) return activityAssignmentError(tr('请选择有效的过去时段。', 'Choose a valid time range in the past.'));
-      if (!automatic && !uncoveredIntervals(parts, mergeIntervals(state.records.filter((record) => record.source !== 'activity-auto').flatMap(recordIntervals))).length) {
+      const addition = !automatic && device ? activityAddition(parts) : null;
+      const manualCoverage = !device ? mergeIntervals([...focusDeductions(), ...state.records
+        .filter((record) => record.source !== 'activity-auto').flatMap(recordIntervals)]) : [];
+      const toSave = automatic ? [] : addition?.newParts ?? uncoveredIntervals(parts, manualCoverage);
+      if (!automatic && !(addition?.added ?? toSave).length) {
         return activityAssignmentError(tr('这段时间已计入专注。可以到报告里改任务。', 'This time is already logged. You can change the task in Reports.'));
       }
       const choice = byId('activity-task').value;
       const name = byId('activity-new-task').value.trim();
-      if (choice === '__new' && !name) return activityAssignmentError(tr('请输入任务名称。', 'Enter a task name.'));
-      if (choice !== '__new' && !state.tasks.some(({ id }) => id === choice)) {
+      const needsTask = automatic || toSave.length > 0;
+      if (needsTask && choice === '__new' && !name) return activityAssignmentError(tr('请输入任务名称。', 'Enter a task name.'));
+      if (needsTask && choice !== '__new' && !state.tasks.some(({ id }) => id === choice)) {
         return activityAssignmentError(tr('请重新选择任务。', 'Choose the task again.'));
       }
       const previous = state;
-      if (choice === '__new') state = { ...state, tasks: [...state.tasks], taskOrder: [...state.taskOrder] };
-      const taskId = choice === '__new' ? createTask(name, '').id : choice;
+      const create = needsTask && choice === '__new';
+      if (create) state = { ...state, tasks: [...state.tasks], taskOrder: [...state.taskOrder] };
+      const taskId = create ? createTask(name, '').id : choice;
       const next = automatic ? { ...state, activityRules: { ...state.activityRules,
         [activityRuleKey(device, span.app)]: { taskId, from: day.start } } }
-        : { ...state, records: [...state.records, activityRecord(newId(), taskId, device ? 'activity-once' : 'activity-manual', parts)] };
+        : { ...state,
+          ...(toSave.length && { records: [...state.records, activityRecord(newId(), taskId, device ? 'activity-once' : 'activity-manual', toSave)] }),
+          ...(addition?.restored.length && { focusAdjustments: appendFocusAdjustment('restore', addition.restored) }) };
       if (!saveState(next)) {
         state = previous;
         return activityAssignmentError(tr('本机暂时无法保存。', 'This device could not save the change.'));
@@ -4473,7 +4566,8 @@
       renderToday();
       renderUsageDay();
       showToast(automatic ? tr('从所选日期起，自动归类此应用。', 'This app is assigned automatically from the selected date.')
-        : tr('已计入专注报告。', 'Added to the focus report.'));
+        : tr(`专注报告已增加 ${durationText(intervalsDuration(addition?.added ?? toSave))}。`,
+          `Added ${durationText(intervalsDuration(addition?.added ?? toSave))} to the focus report.`));
     }
 
     function activityDetailLabel(span, dayEnd) {
@@ -4482,7 +4576,69 @@
         : (span.estimated ? tr('约 ', 'Est. ') : '') + comparisonRange(span, dayEnd);
     }
 
-    function comparisonDetailRow(lane, span, dayEnd) {
+    function openFocusDeduction(span, deviceLabel, dayEnd) {
+      const parts = mergeIntervals(span.parts);
+      const records = reportRecords();
+      const matches = records.flatMap((record) => {
+        const spans = intersectIntervals(parts, mergeIntervals(recordIntervals(record)));
+        return spans.length ? [{ spans, estimated: record.estimated || !record.focusSpans?.length }] : [];
+      });
+      const spans = mergeIntervals(matches.flatMap((entry) => entry.spans));
+      if (!spans.length) {
+        showToast(tr('这段应用用时没有重叠的专注。', 'This app activity does not overlap any focus time.'));
+        return;
+      }
+      pendingFocusDeduction = spans;
+      const overlapTime = intervalsDuration(spans);
+      const time = durationText(overlapTime);
+      const reportReduction = matches.reduce((total, entry) => total + intervalsDuration(entry.spans), 0);
+      const ranges = spans.slice(0, 3).map((entry) => comparisonRange(entry, dayEnd)).join(' · ');
+      const more = spans.length > 3 ? tr(` 等 ${spans.length} 段`, ` · ${countLabel(spans.length, 'range')}`) : '';
+      const estimated = matches.some((entry) => entry.estimated);
+      byId('focus-deduction-context').textContent = `${span.name} · ${deviceLabel}`;
+      byId('focus-deduction-preview').textContent = tr(`扣除重叠的 ${time}（${ranges}${more}）。`, `Subtract ${time} of overlapping focus (${ranges}${more}).`)
+        + (matches.length > 1 ? tr(` 涉及 ${matches.length} 条专注记录。`, ` This affects ${countLabel(matches.length, 'focus record')}.`) : '')
+        + (reportReduction > overlapTime ? tr(` 多条记录在同一时间计时，报告合计会减少 ${durationText(reportReduction)}。`,
+          ` The reported total will decrease by ${durationText(reportReduction)} because some records overlap each other.`) : '')
+        + (estimated ? tr(' 部分旧记录的起止时间为估算。', ' Some older time ranges are estimated.') : '');
+      byId('focus-deduction-result').hidden = true;
+      byId('focus-deduction').showModal();
+    }
+
+    function saveFocusDeduction(event) {
+      event.preventDefault();
+      const dialog = byId('focus-deduction');
+      const spans = intersectIntervals(pendingFocusDeduction ?? [], focusCoverage(reportRecords()));
+      if (!spans.length || !saveState({ ...state, focusAdjustments: appendFocusAdjustment('deduct', spans) })) {
+        const result = byId('focus-deduction-result');
+        result.textContent = spans.length ? tr('本机暂时无法保存。', 'This device could not save the change.')
+          : tr('这段时间已没有重叠的专注。', 'There is no overlapping focus time left.');
+        result.hidden = false;
+        return;
+      }
+      pendingFocusDeduction = undefined;
+      dialog.close();
+      byId('usage-compare-details').close();
+      renderToday();
+      if (view === 'report') renderReport();
+      if (view === 'usage') renderUsageDay();
+      const time = durationText(intervalsDuration(spans));
+      showToast(tr(`已从专注扣除 ${time}。`, `Deducted ${time} from focus.`));
+    }
+
+    function focusDeductionButton(span, deviceLabel, dayEnd, covered) {
+      const overlap = intersectIntervals(mergeIntervals(span.parts), covered);
+      if (!overlap.length) return null;
+      const button = element('button', 'text-button activity-detail-action', tr('从专注扣除', 'Subtract from focus'));
+      button.type = 'button';
+      button.dataset.deductActivity = '';
+      const time = durationText(intervalsDuration(overlap));
+      button.setAttribute('aria-label', tr(`从专注扣除「${span.name}」的 ${time}`, `Subtract ${time} of ${span.name} from focus`));
+      button.addEventListener('click', () => openFocusDeduction(span, deviceLabel, dayEnd));
+      return button;
+    }
+
+    function comparisonDetailRow(lane, span, dayEnd, covered) {
       const row = reportRow(span.name, activityDetailLabel(span, dayEnd), span.duration, null);
       if (lane.device) {
         const action = element('button', 'text-button activity-detail-action', tr('计入任务', 'Log to a task'));
@@ -4493,6 +4649,8 @@
         });
         const controls = element('span', 'history-controls');
         controls.append(row.lastElementChild, action);
+        const deduct = focusDeductionButton(span, lane.label, dayEnd, covered);
+        if (deduct) controls.append(deduct);
         if (lane.device.local && usageExclusions) {
           const excluded = usageAppExcluded(span.app);
           const exclude = element('button', 'text-button activity-detail-action', excluded ? tr('已屏蔽', 'Excluded') : tr('屏蔽', 'Exclude'));
@@ -4510,13 +4668,14 @@
 
     function showComparisonDetails(lane, title, spans, dayEnd, { devices = [], blocks = [] } = {}) {
       byId('usage-compare-details-title').textContent = lane.label + ' · ' + title;
+      const covered = focusCoverage(reportRecords());
       const rows = blocks.length > 1 ? blocks.map((block) => {
         const row = element('li', 'comparison-detail-block');
         const items = element('ul', 'data-list');
-        items.append(...block.apps.map((span) => comparisonDetailRow(lane, span, dayEnd)));
+        items.append(...block.apps.map((span) => comparisonDetailRow(lane, span, dayEnd, covered)));
         row.append(element('strong', '', comparisonRange(block, dayEnd)), items);
         return row;
-      }) : (blocks[0]?.apps ?? spans).map((span) => comparisonDetailRow(lane, span, dayEnd));
+      }) : (blocks[0]?.apps ?? spans).map((span) => comparisonDetailRow(lane, span, dayEnd, covered));
       byId('usage-compare-detail-items').replaceChildren(...rows);
       const intervals = lane.device ? [] : mergeIntervals(spans);
       const overlaps = devices.flatMap((device) => {
@@ -4524,8 +4683,16 @@
         return summarizeComparisonApps(comparisonAppSpans(matches)).map((span) => ({ ...span, label: device.label }));
       }).sort((a, b) => a.startAt - b.startAt);
       byId('comparison-overlaps').hidden = overlaps.length === 0;
-      byId('comparison-overlap-items').replaceChildren(...overlaps.map((span) =>
-        reportRow(span.name, `${span.label} · ${activityDetailLabel(span, dayEnd)}`, span.duration, null)));
+      byId('comparison-overlap-items').replaceChildren(...overlaps.map((span) => {
+        const row = reportRow(span.name, `${span.label} · ${activityDetailLabel(span, dayEnd)}`, span.duration, null);
+        const deduct = focusDeductionButton(span, span.label, dayEnd, covered);
+        if (deduct) {
+          const controls = element('span', 'history-controls');
+          controls.append(row.lastElementChild, deduct);
+          row.append(controls);
+        }
+        return row;
+      }));
       byId('usage-compare-details').showModal();
     }
 
@@ -4748,6 +4915,7 @@
     byId('comparison-period').addEventListener('change', renderUsageDay);
     byId('add-activity-period').addEventListener('click', () => openActivityAssignment());
     byId('activity-assign-form').addEventListener('submit', saveActivityAssignment);
+    byId('focus-deduction-form').addEventListener('submit', saveFocusDeduction);
     byId('activity-task').addEventListener('change', (event) => {
       byId('activity-new-task-wrap').hidden = event.target.value !== '__new';
     });
