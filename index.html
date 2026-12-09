@@ -856,6 +856,8 @@
     .activity-detail-action { margin-inline-start: 4px; white-space: nowrap; }
     .backup-activity-option { display: flex; align-items: center; gap: 8px; margin: 12px 0; font-size: 13px; }
     #usage-compare-details { max-height: calc(100dvh - 28px); overflow: auto; }
+    #usage-compare-detail-items .comparison-detail-block { display: block; }
+    .comparison-detail-block > strong { color: var(--muted); font-variant-numeric: tabular-nums; }
     #comparison-overlaps h3 { margin: 15px 0 6px; font-size: 13px; }
     #activity-assign .dialog-actions { flex-wrap: wrap; }
     @media (max-width: 460px) {
@@ -4310,7 +4312,8 @@
       activityAssignment = { device, span, day };
       byId('activity-assign-title').textContent = device ? tr('计入任务', 'Log to a task') : tr('补记时段', 'Log a time range');
       byId('activity-assign-context').textContent = device
-        ? `${span.name} · ${device.label} · ${comparisonRange(span, day.end)}` + (rule ? tr(' · 已开启自动归类', ' · Auto-assignment on') : '')
+        ? `${span.name} · ${device.label} · ${activityDetailLabel(span, day.end)} · ${durationText(span.duration)}`
+          + (rule ? tr(' · 已开启自动归类', ' · Auto-assignment on') : '')
         : fullDate.format(day.start);
       byId('activity-manual-range').hidden = Boolean(device);
       if (!device) {
@@ -4392,32 +4395,46 @@
         : tr('已计入专注报告。', 'Added to the focus report.'));
     }
 
-    function showComparisonDetails(lane, title, spans, dayEnd, devices = []) {
+    function activityDetailLabel(span, dayEnd) {
+      const count = span.parts?.length ?? 0;
+      return count > 1 ? tr(`${count} 个时段`, countLabel(count, 'session'))
+        : (span.estimated ? tr('约 ', 'Est. ') : '') + comparisonRange(span, dayEnd);
+    }
+
+    function comparisonDetailRow(lane, span, dayEnd) {
+      const row = reportRow(span.name, activityDetailLabel(span, dayEnd), span.duration, null);
+      if (lane.device) {
+        const action = element('button', 'text-button activity-detail-action', tr('计入任务', 'Log to a task'));
+        action.type = 'button';
+        action.addEventListener('click', () => {
+          byId('usage-compare-details').close();
+          openActivityAssignment({ device: lane.device, span });
+        });
+        const controls = element('span', 'history-controls');
+        controls.append(row.lastElementChild, action);
+        row.append(controls);
+      }
+      return row;
+    }
+
+    function showComparisonDetails(lane, title, spans, dayEnd, { devices = [], blocks = [] } = {}) {
       byId('usage-compare-details-title').textContent = lane.label + ' · ' + title;
-      byId('usage-compare-detail-items').replaceChildren(...spans.map((span) => {
-        const range = (span.estimated ? tr('约 ', 'Est. ') : '') + comparisonRange(span, dayEnd);
-        const row = reportRow(span.name, range, span.duration, null);
-        if (lane.device) {
-          const action = element('button', 'text-button activity-detail-action', tr('计入任务', 'Log to a task'));
-          action.type = 'button';
-          action.addEventListener('click', () => {
-            byId('usage-compare-details').close();
-            openActivityAssignment({ device: lane.device, span });
-          });
-          const controls = element('span', 'history-controls');
-          controls.append(row.lastElementChild, action);
-          row.append(controls);
-        }
+      const rows = blocks.length > 1 ? blocks.map((block) => {
+        const row = element('li', 'comparison-detail-block');
+        const items = element('ul', 'data-list');
+        items.append(...block.apps.map((span) => comparisonDetailRow(lane, span, dayEnd)));
+        row.append(element('strong', '', comparisonRange(block, dayEnd)), items);
         return row;
-      }));
-      const overlaps = lane.device ? [] : devices.flatMap((device) => {
-        const intervals = mergeIntervals(spans);
+      }) : (blocks[0]?.apps ?? spans).map((span) => comparisonDetailRow(lane, span, dayEnd));
+      byId('usage-compare-detail-items').replaceChildren(...rows);
+      const intervals = lane.device ? [] : mergeIntervals(spans);
+      const overlaps = devices.flatMap((device) => {
         const matches = intervals.flatMap(({ startAt, endAt }) => usageInRange(device.sessions, startAt, endAt));
-        return groupUsageSessions(matches).map((span) => ({ ...span, label: device.label }));
-      }).sort((a, b) => a.start - b.start);
+        return summarizeComparisonApps(comparisonAppSpans(matches)).map((span) => ({ ...span, label: device.label }));
+      }).sort((a, b) => a.startAt - b.startAt);
       byId('comparison-overlaps').hidden = overlaps.length === 0;
-      byId('comparison-overlap-items').replaceChildren(...overlaps.map(({ name, label, start, end, duration }) =>
-        reportRow(name, `${label} · ${comparisonRange({ startAt: start, endAt: end }, dayEnd)}`, duration, null)));
+      byId('comparison-overlap-items').replaceChildren(...overlaps.map((span) =>
+        reportRow(span.name, `${span.label} · ${activityDetailLabel(span, dayEnd)}`, span.duration, null)));
       byId('usage-compare-details').showModal();
     }
 
@@ -4425,10 +4442,44 @@
       return groupUsageSessions(records, true).map(({ start, end, ...span }) => ({ ...span, startAt: start, endAt: end }));
     }
 
+    function summarizeComparisonApps(spans) {
+      const apps = new Map();
+      for (const span of spans) {
+        if (!apps.has(span.app)) apps.set(span.app, { app: span.app, name: span.name, parts: [] });
+        apps.get(span.app).parts.push(...span.parts);
+      }
+      return [...apps.values()].map((app) => {
+        const parts = mergeIntervals(app.parts);
+        return { ...app, parts, startAt: parts[0].startAt, endAt: parts.at(-1).endAt,
+          duration: parts.reduce((sum, part) => sum + part.endAt - part.startAt, 0) };
+      }).sort((a, b) => b.duration - a.duration || a.startAt - b.startAt);
+    }
+
+    function comparisonActivityBlocks(records) {
+      const blocks = [];
+      for (const record of records) {
+        let block = blocks.at(-1);
+        if (!block || record.start - block.endAt > USAGE_SESSION_GAP) {
+          block = { startAt: record.start, endAt: record.end, records: [] };
+          blocks.push(block);
+        }
+        block.endAt = Math.max(block.endAt, record.end);
+        block.records.push(record);
+      }
+      return blocks.map(({ startAt, endAt, records }) => {
+        const apps = summarizeComparisonApps(comparisonAppSpans(records));
+        const primary = apps[0].name;
+        const name = apps.length === 1 ? primary : tr(`${primary} 等 ${apps.length} 个应用`, `${primary} + ${countLabel(apps.length - 1, 'app')}`);
+        const parts = mergeIntervals(apps.flatMap((app) => app.parts));
+        const duration = parts.reduce((sum, part) => sum + part.endAt - part.startAt, 0);
+        return { startAt, endAt, name, apps, duration };
+      });
+    }
+
     function comparisonCell(lane, start, end, dayEnd, devices) {
       const cell = element('div', 'compare-cell ' + (lane.device ? 'compare-app' : 'compare-focus'));
       const spans = lane.device
-        ? comparisonAppSpans(usageInRange(lane.records, start, end))
+        ? comparisonActivityBlocks(usageInRange(lane.records, start, end))
         : lane.records.filter((span) => span.startAt < end && span.endAt > start).map((span) => {
           const startAt = Math.max(start, span.startAt);
           const endAt = Math.min(end, span.endAt);
@@ -4443,8 +4494,8 @@
         button.dataset.compareKey = lane.id + '|' + start + '|' + index;
         button.toggleAttribute('data-estimated', Boolean(span.estimated));
         button.append(element('strong', '', span.name), element('span', '', range));
-        button.addEventListener('click', () => lane.device ? openActivityAssignment({ device: lane.device, span })
-          : showComparisonDetails(lane, range, [span], dayEnd, devices));
+        button.addEventListener('click', () => lane.device ? showComparisonDetails(lane, range, [], dayEnd, { blocks: [span] })
+          : showComparisonDetails(lane, range, [span], dayEnd, { devices }));
         cell.append(button);
       }
       if (spans.length > 3) {
@@ -4452,7 +4503,7 @@
         button.type = 'button';
         button.dataset.compareKey = lane.id + '|' + start + '|all';
         button.addEventListener('click', () => showComparisonDetails(lane,
-          comparisonRange({ startAt: start, endAt: end }, dayEnd), spans, dayEnd, devices));
+          comparisonRange({ startAt: start, endAt: end }, dayEnd), spans, dayEnd, lane.device ? { blocks: spans } : { devices }));
         cell.append(button);
       }
       return cell;
