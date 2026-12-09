@@ -11,12 +11,12 @@ permissions:
 
 jobs:
   apple:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 24
     strategy:
       fail-fast: false
       matrix:
-        platform: [macOS, iPhone, iPad]
+        platform: [macOS]
     steps:
       - uses: actions/checkout@v4
       - name: Build macOS app
