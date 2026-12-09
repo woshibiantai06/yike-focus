@@ -11,6 +11,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
+using System.Web;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
@@ -22,12 +23,16 @@ internal sealed class DeviceUsage
     private const string StartupSettings = @"Software\YikeFocus\Desktop";
     private const string RunName = "YikeFocus";
     private const int IdleLimit = 5 * 60 * 1000;
+    private const string ExclusionsRoute = "/exclusions/v2";
     private static readonly string DirectoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YikeFocus", "device-usage");
     private static readonly string ConnectionPath = Path.Combine(DirectoryPath, "connection");
     private static readonly string EnabledPath = Path.Combine(DirectoryPath, "enabled");
-    private static readonly string ExclusionsPath = Path.Combine(DirectoryPath, "exclusions.json");
+    private static readonly string ExclusionsPath = Path.Combine(DirectoryPath, "exclusions-v2.json");
+    private static readonly string LegacyExclusionsPath = Path.Combine(DirectoryPath, "exclusions.json");
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+    private static readonly Encoding Windows1252 = Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct LastInput
@@ -72,10 +77,29 @@ internal sealed class DeviceUsage
         this.page = page;
         this.browser = browser;
         this.launcher = launcher;
-        exclusions = File.Exists(ExclusionsPath)
-            ? new Dictionary<string, string>(json.Deserialize<Dictionary<string, string>>(File.ReadAllText(ExclusionsPath)), StringComparer.OrdinalIgnoreCase)
-            : new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        exclusions = LoadExclusions();
         enabled = File.Exists(EnabledPath);
+    }
+
+    private Dictionary<string, string> LoadExclusions()
+    {
+        if (File.Exists(ExclusionsPath))
+            return new Dictionary<string, string>(json.Deserialize<Dictionary<string, string>>(File.ReadAllText(ExclusionsPath)), StringComparer.OrdinalIgnoreCase);
+
+        var apps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (!File.Exists(LegacyExclusionsPath)) return apps;
+        foreach (var entry in json.Deserialize<Dictionary<string, string>>(File.ReadAllText(LegacyExclusionsPath)))
+            apps[entry.Key] = RepairLegacyName(entry.Value);
+        SaveExclusions(apps);
+        return apps;
+    }
+
+    private static string RepairLegacyName(string name)
+    {
+        // Older hosts decoded UTF-8 query strings with the HTTP listener's Windows encoding.
+        try { return StrictUtf8.GetString(Windows1252.GetBytes(name)); }
+        catch (EncoderFallbackException) { return name; }
+        catch (DecoderFallbackException) { return name; }
     }
 
     internal static string Quote(string argument) { return "\"" + argument + "\""; }
@@ -115,7 +139,7 @@ internal sealed class DeviceUsage
 
     internal static string Connect(string page, string browser, string launcher)
     {
-        string connection = ReadConnection("/exclusions");
+        string connection = ReadConnection(ExclusionsRoute);
         if (connection != null) return connection;
         if (ReadConnection("/status") != null) Stop();
         Directory.CreateDirectory(DirectoryPath);
@@ -133,7 +157,7 @@ internal sealed class DeviceUsage
             while (clock.ElapsedMilliseconds < 1800)
             {
                 Thread.Sleep(75);
-                connection = ReadConnection("/exclusions");
+                connection = ReadConnection(ExclusionsRoute);
                 if (connection != null) return connection;
             }
         }
@@ -320,11 +344,12 @@ internal sealed class DeviceUsage
                 result = Status();
             }
             else if (request.HttpMethod == "GET" && path == "/status") result = Status();
-            else if (request.HttpMethod == "GET" && path == "/exclusions") result = ExclusionStatus();
+            else if (request.HttpMethod == "GET" && (path == "/exclusions" || path == ExclusionsRoute)) result = ExclusionStatus();
             else if (request.HttpMethod == "POST" && (path == "/exclusions/on" || path == "/exclusions/off"))
             {
-                string app = request.QueryString["app"];
-                string name = request.QueryString["name"];
+                var query = HttpUtility.ParseQueryString(request.Url.Query, Encoding.UTF8);
+                string app = query["app"];
+                string name = query["name"];
                 bool exclude = path.EndsWith("/on", StringComparison.Ordinal);
                 if (String.IsNullOrWhiteSpace(app) || app.Length > 300
                     || (exclude && (String.IsNullOrWhiteSpace(name) || name.Length > 300)))
@@ -372,11 +397,16 @@ internal sealed class DeviceUsage
         var updated = new Dictionary<string, string>(exclusions, StringComparer.OrdinalIgnoreCase);
         if (exclude) updated[app] = name;
         else updated.Remove(app);
+        SaveExclusions(updated);
+        exclusions = updated;
+    }
+
+    private void SaveExclusions(Dictionary<string, string> apps)
+    {
         string next = ExclusionsPath + ".tmp";
-        File.WriteAllText(next, json.Serialize(updated), Encoding.UTF8);
+        File.WriteAllText(next, json.Serialize(apps), Encoding.UTF8);
         if (File.Exists(ExclusionsPath)) File.Replace(next, ExclusionsPath, null);
         else File.Move(next, ExclusionsPath);
-        exclusions = updated;
     }
 
     private void SetEnabled(bool value)

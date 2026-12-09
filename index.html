@@ -846,8 +846,6 @@
     .compare-card strong { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
     .compare-card span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
     .compare-card[data-estimated] { border-block-style: dashed; }
-    .compare-card[data-continuation] { min-height: 34px; background: transparent; border-block-style: dashed; }
-    .compare-card[data-continuation] span { overflow-wrap: anywhere; }
     .compare-more { justify-self: start; min-height: 35px; }
     .compare-tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
     .compare-app-stats { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--outline); }
@@ -4572,7 +4570,7 @@
     function comparisonCell(lane, start, end, dayEnd, devices) {
       const cell = element('div', 'compare-cell ' + (lane.device ? 'compare-app' : 'compare-focus'));
       const spans = lane.device
-        ? lane.blocks.filter((block) => block.startAt < end && block.endAt > start)
+        ? lane.blocks.filter((block) => block.startAt >= start && block.startAt < end)
         : lane.records.filter((span) => span.startAt < end && span.endAt > start).map((span) => {
           const startAt = Math.max(start, span.startAt);
           const endAt = Math.min(end, span.endAt);
@@ -4582,17 +4580,11 @@
         .sort((a, b) => a.startAt - b.startAt);
       for (const [index, span] of displayed.entries()) {
         const range = comparisonRange(span, dayEnd);
-        const continuation = span.startAt < start;
         const button = element('button', 'compare-card');
         button.type = 'button';
         button.dataset.compareKey = lane.id + '|' + start + '|' + index;
         button.toggleAttribute('data-estimated', Boolean(span.estimated));
-        button.toggleAttribute('data-continuation', continuation);
-        if (continuation) {
-          const until = span.endAt === dayEnd ? '24:00' : clockDate.format(span.endAt);
-          button.append(element('span', '', tr(`${span.name} · 延续至 ${until}`, `${span.name} · until ${until}`)));
-          button.title = range;
-        } else button.append(element('strong', '', span.name), element('span', '', range));
+        button.append(element('strong', '', span.name), element('span', '', range));
         button.addEventListener('click', () => lane.device ? showComparisonDetails(lane, range, [], dayEnd, { blocks: [span] })
           : showComparisonDetails(lane, range, [span], dayEnd, { devices }));
         cell.append(button);
