@@ -1614,6 +1614,7 @@
     const MINUTE = 60_000;
     const USAGE_SESSION_GAP = 5_000;
     const COMPARISON_ACTIVITY_GAP = MINUTE;
+    const APP_DETAILS_SESSION_GAP = 2 * MINUTE;
     const CYCLE_SIZE = 4;
     const HOLD_TIME = 800;
     const BREAK_RING_TIME = 3 * MINUTE;
@@ -4295,11 +4296,11 @@
       });
     }
 
-    function groupUsageSessions(records, keepParts = false) {
+    function groupUsageSessions(records, keepParts = false, maxGap = USAGE_SESSION_GAP) {
       const sessions = [];
       for (const record of records) {
         const previous = sessions.at(-1);
-        if (previous && previous.app === record.app && record.start - previous.end <= USAGE_SESSION_GAP) {
+        if (previous && previous.app === record.app && record.start - previous.end <= maxGap) {
           previous.duration += Math.max(0, record.end - Math.max(previous.end, record.start));
           previous.end = Math.max(previous.end, record.end);
           if (keepParts) previous.parts.push({ startAt: record.start, endAt: record.end });
@@ -4579,8 +4580,8 @@
 
     function activityDetailLabel(span, dayEnd) {
       const count = span.parts?.length ?? 0;
-      return count > 1 ? tr(`${count} 个时段`, countLabel(count, 'session'))
-        : (span.estimated ? tr('约 ', 'Est. ') : '') + comparisonRange(span, dayEnd);
+      const range = (span.estimated ? tr('约 ', 'Est. ') : '') + comparisonRange(span, dayEnd);
+      return count > 1 ? `${range} · ${tr(`${count} 个片段`, countLabel(count, 'segment'))}` : range;
     }
 
     function openFocusDeduction(span, deviceLabel, dayEnd) {
@@ -4703,8 +4704,8 @@
       byId('usage-compare-details').showModal();
     }
 
-    function comparisonAppSpans(records) {
-      return groupUsageSessions(records, true).map(({ start, end, ...span }) => ({ ...span, startAt: start, endAt: end }));
+    function comparisonAppSpans(records, maxGap) {
+      return groupUsageSessions(records, true, maxGap).map(({ start, end, ...span }) => ({ ...span, startAt: start, endAt: end }));
     }
 
     function summarizeComparisonApps(spans) {
@@ -4874,13 +4875,14 @@
           : device ? tr('按安卓近期的前台事件估算。', 'Estimated from recent Android foreground events.') : '';
 
       const apps = new Map();
-      for (const span of comparisonAppSpans(usageInRange(device?.sessions ?? [], from, to))) {
-        if (!apps.has(span.app)) apps.set(span.app, { name: span.name, duration: 0, spans: [] });
-        const app = apps.get(span.app);
-        app.duration += span.duration;
-        app.spans.push(span);
+      for (const record of usageInRange(device?.sessions ?? [], from, to)) {
+        if (!apps.has(record.app)) apps.set(record.app, []);
+        apps.get(record.app).push(record);
       }
-      const ordered = [...apps].sort(([, a], [, b]) => b.duration - a.duration);
+      const ordered = [...apps].map(([id, records]) => {
+        const spans = comparisonAppSpans(records, APP_DETAILS_SESSION_GAP);
+        return [id, { name: records[0].name, duration: totalDuration(spans), spans }];
+      }).sort(([, a], [, b]) => b.duration - a.duration);
       const palette = ['--accent', '--ring-2', '--ring-3', '--ring-4', '--ring-5', '--ring-6'];
       const list = byId('usage-apps');
       const focusedApp = document.activeElement?.dataset.usageApp;
