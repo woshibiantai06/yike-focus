@@ -844,6 +844,13 @@
     .compare-card:hover { background: color-mix(in srgb, var(--canvas), var(--compare-color) 27%); }
     .compare-card strong { font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
     .compare-card span { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .compare-card:has(.compare-app-tags) { gap: 5px; padding-block: 7px; }
+    .compare-app-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .compare-app-tags .compare-app-tag {
+      max-width: 100%; padding: 2px 6px; border-radius: 5px;
+      background: color-mix(in srgb, var(--wash), transparent 25%); color: var(--ink); font-weight: 600;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
     .compare-card[data-estimated] { border-block-style: dashed; }
     .compare-more { justify-self: start; min-height: 35px; }
     .compare-tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
@@ -1606,6 +1613,7 @@
     const SYNC_MAGIC = 0x59494b31;
     const MINUTE = 60_000;
     const USAGE_SESSION_GAP = 5_000;
+    const COMPARISON_ACTIVITY_GAP = MINUTE;
     const CYCLE_SIZE = 4;
     const HOLD_TIME = 800;
     const BREAK_RING_TIME = 3 * MINUTE;
@@ -4716,7 +4724,7 @@
       const blocks = [];
       for (const record of records) {
         let block = blocks.at(-1);
-        if (!block || record.start - block.endAt > USAGE_SESSION_GAP) {
+        if (!block || record.start - block.endAt >= COMPARISON_ACTIVITY_GAP) {
           block = { startAt: record.start, endAt: record.end, records: [] };
           blocks.push(block);
         }
@@ -4725,11 +4733,9 @@
       }
       return blocks.map(({ startAt, endAt, records }) => {
         const apps = summarizeComparisonApps(comparisonAppSpans(records));
-        const primary = apps[0].name;
-        const name = apps.length === 1 ? primary : tr(`${primary} 等 ${apps.length} 个应用`, `${primary} + ${countLabel(apps.length - 1, 'app')}`);
         const parts = mergeIntervals(apps.flatMap((app) => app.parts));
-        const duration = parts.reduce((sum, part) => sum + part.endAt - part.startAt, 0);
-        return { startAt, endAt, name, apps, duration };
+        const duration = intervalsDuration(parts);
+        return { startAt, endAt, apps, duration };
       });
     }
 
@@ -4750,7 +4756,11 @@
         button.type = 'button';
         button.dataset.compareKey = lane.id + '|' + start + '|' + index;
         button.toggleAttribute('data-estimated', Boolean(span.estimated));
-        button.append(element('strong', '', span.name), element('span', '', range));
+        if (lane.device) {
+          const tags = element('span', 'compare-app-tags');
+          for (const app of span.apps) tags.append(element('span', 'compare-app-tag', app.name));
+          button.append(element('strong', '', range), tags);
+        } else button.append(element('strong', '', span.name), element('span', '', range));
         button.addEventListener('click', () => lane.device ? showComparisonDetails(lane, range, [], dayEnd, { blocks: [span] })
           : showComparisonDetails(lane, range, [span], dayEnd, { devices }));
         cell.append(button);
