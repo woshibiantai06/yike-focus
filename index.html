@@ -1363,7 +1363,7 @@
             <output id="usage-date"></output>
             <button type="button" class="icon-button small" id="next-usage-day" aria-label="后一天"><i class="ico arrow" aria-hidden="true"></i></button>
           </div>
-          <button type="button" class="soft-button" id="open-usage-exclusions" aria-haspopup="dialog" hidden>黑名单</button>
+          <button type="button" class="soft-button" id="open-deduction-rules" aria-haspopup="dialog">减法名单</button>
         </div>
         <section class="report-card" id="usage-setup" hidden>
           <h2 id="usage-setup-title"></h2>
@@ -1413,15 +1413,15 @@
     <section id="comparison-overlaps" hidden><h3>同一时段的应用</h3><ul class="data-list" id="comparison-overlap-items"></ul></section>
   </dialog>
 
-  <dialog id="usage-exclusions" aria-labelledby="usage-exclusions-title">
+  <dialog id="deduction-rules" aria-labelledby="deduction-rules-title">
     <div class="dialog-header">
-      <h2 id="usage-exclusions-title">设备用时黑名单</h2>
+      <h2 id="deduction-rules-title">减法名单</h2>
       <button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button>
     </div>
-    <p class="report-subtitle">屏蔽后，本机停止记录该应用的用时，已有记录会保留。</p>
-    <p class="empty" id="usage-exclusions-empty" hidden>暂无已屏蔽应用。</p>
-    <ul class="data-list" id="usage-exclusion-items"></ul>
-    <p class="report-subtitle" id="usage-exclusions-result" role="status" hidden></p>
+    <p class="report-subtitle">名单中的应用在对应设备上与专注重叠时会自动扣除。</p>
+    <p class="empty" id="deduction-rules-empty" hidden>确认扣除一次后，应用会出现在这里。</p>
+    <ul class="data-list" id="deduction-rule-items"></ul>
+    <p class="report-subtitle" id="deduction-rules-result" role="status" hidden></p>
   </dialog>
 
   <dialog id="activity-assign" aria-labelledby="activity-assign-title">
@@ -1449,6 +1449,7 @@
       <div class="dialog-header"><h2 id="focus-deduction-title">从专注扣除</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
       <p class="report-subtitle" id="focus-deduction-context"></p>
       <p class="report-subtitle" id="focus-deduction-preview"></p>
+      <p class="report-subtitle">确认后加入减法名单，以后自动扣除这台设备上该应用和专注重叠的时间。</p>
       <p class="report-subtitle" id="focus-deduction-result" role="status" hidden></p>
       <div class="dialog-actions"><button type="button" class="soft-button" data-close autofocus>取消</button><button type="submit" class="primary">确认扣除</button></div>
     </form>
@@ -1648,9 +1649,10 @@
       '从专注扣除': 'Subtract from focus', '确认扣除': 'Confirm deduction',
       '备份和蓝牙同步时包含近 7 天设备用时': 'Include 7 days of device activity in backups and Bluetooth sync',
       '按应用统计': 'By app', '这个时段没有应用记录。': 'No app activity in this time range.',
-      '黑名单': 'Excluded apps', '设备用时黑名单': 'Excluded apps on this device',
-      '屏蔽后，本机停止记录该应用的用时，已有记录会保留。': 'This device stops logging excluded apps. Existing activity is kept.',
-      '暂无已屏蔽应用。': 'No excluded apps.',
+      '减法名单': 'Automatic focus deductions',
+      '名单中的应用在对应设备上与专注重叠时会自动扣除。': 'Listed apps are automatically subtracted from overlapping focus time on the selected device.',
+      '确认扣除一次后，应用会出现在这里。': 'An app will appear here after you confirm a deduction.',
+      '确认后加入减法名单，以后自动扣除这台设备上该应用和专注重叠的时间。': 'Confirm to remember this app and automatically subtract its future overlap with focus time on this device.',
       '短休息': 'Short break', '长休息': 'Long break', '休息': 'Break', '结束': 'End',
       '重置计时': 'Reset timer', '下一轮任务': 'Next task', '今日专注': 'Focus today',
       '本组进度': 'Cycle progress', '重置本组进度': 'Reset cycle progress', '重置': 'Reset',
@@ -1713,7 +1715,6 @@
     let usageDay;
     let usageRequest = 0;
     let usageStatsDeviceId;
-    let usageExclusions;
     const collapsedUsageDevices = new Set(state.collapsedUsageDevices ?? []);
     let activityAssignment;
     let pendingFocusDeduction;
@@ -1971,8 +1972,8 @@
       }
       renderTasks();
       renderTimer();
+      updateActivityReports(sharedUsage);
       renderToday();
-      applyActivityRules(sharedUsage);
       if (view === 'report') renderReport();
       if (view === 'usage') refreshUsage();
       setBackupResult(tr(
@@ -2919,6 +2920,7 @@
         }
       }
       if (view !== 'timer' || finished.mode !== 'focus') showToast(message);
+      if (finished.mode === 'focus' && Object.keys(state.deductionRules ?? {}).length) refreshActivityRules(true);
     }
 
     function settleTimer(now = Date.now()) {
@@ -4173,66 +4175,33 @@
       }
     }
 
-    function usageAppExcluded(app) {
-      return usageExclusions?.some((entry) => desktopUsage ? entry.app.toLowerCase() === app.toLowerCase() : entry.app === app);
-    }
-
-    function renderUsageExclusions() {
-      const apps = [...(usageExclusions ?? [])].sort((a, b) => a.name.localeCompare(b.name));
-      byId('usage-exclusions-empty').hidden = apps.length > 0;
-      byId('usage-exclusion-items').replaceChildren(...apps.map((entry) => {
+    function renderDeductionRules() {
+      const entries = Object.entries(state.deductionRules ?? {}).sort(([, a], [, b]) => a.name.localeCompare(b.name));
+      byId('deduction-rules-empty').hidden = entries.length > 0;
+      const list = byId('deduction-rule-items');
+      list.replaceChildren(...entries.map(([key, entry]) => {
         const row = element('li');
-        const restore = element('button', 'soft-button activity-detail-action', tr('恢复记录', 'Resume logging'));
-        restore.type = 'button';
-        restore.addEventListener('click', () => setUsageExclusion(entry, false, restore));
-        row.append(element('strong', 'data-name', entry.name), restore);
+        const labels = element('span');
+        labels.append(element('strong', 'data-name', entry.name), element('span', 'data-detail', entry.deviceLabel));
+        const remove = element('button', 'soft-button activity-detail-action', tr('停止自动扣除', 'Stop auto-deducting'));
+        remove.type = 'button';
+        remove.setAttribute('aria-label', tr(`停止自动扣除「${entry.name}」`, `Stop auto-deducting ${entry.name}`));
+        remove.addEventListener('click', () => {
+          const deductionRules = { ...state.deductionRules };
+          delete deductionRules[key];
+          const result = byId('deduction-rules-result');
+          if (!saveState({ ...state, deductionRules })) {
+            result.textContent = tr('本机暂时无法保存。', 'This device could not save the change.');
+            result.hidden = false;
+            return;
+          }
+          result.hidden = true;
+          renderDeductionRules();
+          (list.querySelector('button') ?? byId('deduction-rules').querySelector('[data-close]')).focus();
+        });
+        row.append(labels, remove);
         return row;
       }));
-    }
-
-    function readUsageExclusions(result) {
-      if (result.status !== 'ready' || !Array.isArray(result.exclusions)) throw new Error('Exclusions unavailable');
-      usageExclusions = result.exclusions;
-    }
-
-    async function openUsageExclusions() {
-      const button = byId('open-usage-exclusions');
-      button.disabled = true;
-      try {
-        readUsageExclusions(desktopUsage ? await desktopRequest('/exclusions') : JSON.parse(nativeTimer.activityExclusions()));
-        renderUsageExclusions();
-        byId('usage-exclusions-result').hidden = true;
-        byId('usage-exclusions').showModal();
-      } catch {
-        showToast(tr('无法读取黑名单，请重新打开一刻后重试。', 'Could not load excluded apps. Reopen Yike and try again.'));
-      } finally {
-        button.disabled = false;
-      }
-    }
-
-    async function setUsageExclusion({ app, name }, excluded, button) {
-      button.disabled = true;
-      try {
-        const params = new URLSearchParams({ app, name });
-        readUsageExclusions(desktopUsage ? await desktopRequest(`/exclusions/${excluded ? 'on' : 'off'}?${params}`, 'POST')
-          : JSON.parse(nativeTimer.setActivityExclusion(app, name, excluded)));
-        if (byId('usage-compare-details').open) byId('usage-compare-details').close();
-        if (byId('usage-exclusions').open) {
-          renderUsageExclusions();
-          byId('usage-exclusions-result').hidden = true;
-          (byId('usage-exclusion-items').querySelector('button') ?? byId('usage-exclusions').querySelector('[data-close]')).focus();
-        }
-        await refreshUsage();
-        showToast(excluded ? tr(`已屏蔽「${name}」`, `Excluded ${name}`) : tr(`已恢复记录「${name}」`, `Resumed logging ${name}`));
-      } catch {
-        const message = tr('更新屏蔽状态失败，请重试。', 'Could not update the exclusion. Try again.');
-        if (byId('usage-exclusions').open) {
-          byId('usage-exclusions-result').textContent = message;
-          byId('usage-exclusions-result').hidden = false;
-        } else showToast(message);
-      } finally {
-        button.disabled = false;
-      }
     }
 
     async function refreshUsage() {
@@ -4246,7 +4215,6 @@
       const android = Boolean(nativeTimer?.deviceUsage);
       const local = localActivityDevice();
       byId('usage-status').textContent = local ? activityDeviceLabel(local.kind, true) : '';
-      byId('open-usage-exclusions').hidden = !(desktopUsage || nativeTimer?.activityExclusions);
       byId('usage-range').hidden = false;
       if (usageDay && usageDay.start !== start) byId('usage-data').hidden = true;
       let data;
@@ -4257,7 +4225,6 @@
         data = { status: 'error' };
       }
       if (request !== usageRequest || view !== 'usage') return;
-      if (Array.isArray(data.exclusions)) usageExclusions = data.exclusions;
       byId('usage-data').hidden = false;
       if (data.status === 'permission') {
         usageSetup(tr('允许读取应用使用情况', 'Allow access to app activity'),
@@ -4284,7 +4251,8 @@
         } else usageSetup();
       }
       usageDay = { start, end, devices: activityDevicesForDay(start, end, local, data), unlocks: data.unlocks };
-      if (local) applyActivityRules(activitySnapshot(local, data, start, end, Date.now()));
+      const days = local ? activitySnapshot(local, data, start, end, Date.now()) : [];
+      if (updateActivityReports(days)) renderToday();
       renderUsageDay();
     }
 
@@ -4454,12 +4422,34 @@
       return saveState({ ...state, records: records.sort((a, b) => a.endAt - b.endAt) });
     }
 
-    async function refreshActivityRules() {
-      if (!Object.keys(state.activityRules ?? {}).length || Date.now() - lastActivityRefresh < 15000) return;
+    function applyActivityDeductions(days) {
+      const rules = state.deductionRules ?? {};
+      if (!days.length || !Object.keys(rules).length) return false;
+      const matching = days.flatMap((day) => day.sessions.flatMap((span) => {
+        const rule = rules[activityRuleKey(day, span.app)];
+        return rule && span.end > rule.from ? [{ startAt: Math.max(span.start, rule.from), endAt: span.end }] : [];
+      }));
+      if (!matching.length) return false;
+      const previouslyDeducted = mergeIntervals((state.focusAdjustments ?? [])
+        .filter(({ action }) => action === 'deduct').flatMap(({ spans }) => spans));
+      const overlapping = intersectIntervals(mergeIntervals(matching), focusCoverage(reportRecords([])));
+      // A manually restored interval stays restored on later device activity refreshes.
+      const fresh = uncoveredIntervals(overlapping, previouslyDeducted);
+      return fresh.length > 0 && saveState({ ...state, focusAdjustments: appendFocusAdjustment('deduct', fresh) });
+    }
+
+    function updateActivityReports(days) {
+      const assigned = applyActivityRules(days);
+      return applyActivityDeductions(days) || assigned;
+    }
+
+    async function refreshActivityRules(force = false) {
+      if (!Object.keys(state.activityRules ?? {}).length && !Object.keys(state.deductionRules ?? {}).length) return;
+      if (!force && Date.now() - lastActivityRefresh < 15000) return;
       lastActivityRefresh = Date.now();
       try {
         const days = await transferableActivity(new Date());
-        if (!applyActivityRules(days)) return;
+        if (!updateActivityReports(days)) return;
         renderToday();
         if (view === 'report') renderReport();
         if (view === 'usage') renderUsageDay();
@@ -4565,7 +4555,7 @@
         return activityAssignmentError(tr('本机暂时无法保存。', 'This device could not save the change.'));
       }
       if (automatic) {
-        applyActivityRules([{ ...device, start: day.start, end: day.end, capturedAt: Date.now() }]);
+        updateActivityReports([{ ...device, start: day.start, end: day.end, capturedAt: Date.now() }]);
         lastActivityRefresh = 0;
         refreshActivityRules();
       }
@@ -4584,7 +4574,7 @@
       return count > 1 ? `${range} · ${tr(`${count} 个片段`, countLabel(count, 'segment'))}` : range;
     }
 
-    function openFocusDeduction(span, deviceLabel, dayEnd) {
+    function openFocusDeduction(span, device, dayEnd) {
       const parts = mergeIntervals(span.parts);
       const records = reportRecords();
       const matches = records.flatMap((record) => {
@@ -4596,14 +4586,14 @@
         showToast(tr('这段应用用时没有重叠的专注。', 'This app activity does not overlap any focus time.'));
         return;
       }
-      pendingFocusDeduction = spans;
+      pendingFocusDeduction = { spans, device, app: span.app, name: span.name };
       const overlapTime = intervalsDuration(spans);
       const time = durationText(overlapTime);
       const reportReduction = matches.reduce((total, entry) => total + intervalsDuration(entry.spans), 0);
       const ranges = spans.slice(0, 3).map((entry) => comparisonRange(entry, dayEnd)).join(' · ');
       const more = spans.length > 3 ? tr(` 等 ${spans.length} 段`, ` · ${countLabel(spans.length, 'range')}`) : '';
       const estimated = matches.some((entry) => entry.estimated);
-      byId('focus-deduction-context').textContent = `${span.name} · ${deviceLabel}`;
+      byId('focus-deduction-context').textContent = `${span.name} · ${device.label}`;
       byId('focus-deduction-preview').textContent = tr(`扣除重叠的 ${time}（${ranges}${more}）。`, `Subtract ${time} of overlapping focus (${ranges}${more}).`)
         + (matches.length > 1 ? tr(` 涉及 ${matches.length} 条专注记录。`, ` This affects ${countLabel(matches.length, 'focus record')}.`) : '')
         + (reportReduction > overlapTime ? tr(` 多条记录在同一时间计时，报告合计会减少 ${durationText(reportReduction)}。`,
@@ -4616,8 +4606,13 @@
     function saveFocusDeduction(event) {
       event.preventDefault();
       const dialog = byId('focus-deduction');
-      const spans = intersectIntervals(pendingFocusDeduction ?? [], focusCoverage(reportRecords()));
-      if (!spans.length || !saveState({ ...state, focusAdjustments: appendFocusAdjustment('deduct', spans) })) {
+      if (!pendingFocusDeduction || !dialog.open) return;
+      const { spans: selected, device, app, name } = pendingFocusDeduction;
+      const spans = intersectIntervals(selected, focusCoverage(reportRecords()));
+      const key = activityRuleKey(device, app);
+      const rules = state.deductionRules ?? {};
+      const deductionRules = rules[key] ? rules : { ...rules, [key]: { name, deviceLabel: device.label, from: Date.now() } };
+      if (!spans.length || !saveState({ ...state, deductionRules, focusAdjustments: appendFocusAdjustment('deduct', spans) })) {
         const result = byId('focus-deduction-result');
         result.textContent = spans.length ? tr('本机暂时无法保存。', 'This device could not save the change.')
           : tr('这段时间已没有重叠的专注。', 'There is no overlapping focus time left.');
@@ -4631,10 +4626,10 @@
       if (view === 'report') renderReport();
       if (view === 'usage') renderUsageDay();
       const time = durationText(intervalsDuration(spans));
-      showToast(tr(`已从专注扣除 ${time}。`, `Deducted ${time} from focus.`));
+      showToast(tr(`已扣除 ${time}，已记住「${name}」。`, `Deducted ${time} and remembered ${name}.`));
     }
 
-    function focusDeductionButton(span, deviceLabel, dayEnd, covered) {
+    function focusDeductionButton(span, device, dayEnd, covered) {
       const overlap = intersectIntervals(mergeIntervals(span.parts), covered);
       if (!overlap.length) return null;
       const button = element('button', 'text-button activity-detail-action', tr('从专注扣除', 'Subtract from focus'));
@@ -4642,7 +4637,7 @@
       button.dataset.deductActivity = '';
       const time = durationText(intervalsDuration(overlap));
       button.setAttribute('aria-label', tr(`从专注扣除「${span.name}」的 ${time}`, `Subtract ${time} of ${span.name} from focus`));
-      button.addEventListener('click', () => openFocusDeduction(span, deviceLabel, dayEnd));
+      button.addEventListener('click', () => openFocusDeduction(span, device, dayEnd));
       return button;
     }
 
@@ -4657,18 +4652,8 @@
         });
         const controls = element('span', 'history-controls');
         controls.append(row.lastElementChild, action);
-        const deduct = focusDeductionButton(span, lane.label, dayEnd, covered);
+        const deduct = focusDeductionButton(span, lane.device, dayEnd, covered);
         if (deduct) controls.append(deduct);
-        if (lane.device.local && usageExclusions) {
-          const excluded = usageAppExcluded(span.app);
-          const exclude = element('button', 'text-button activity-detail-action', excluded ? tr('已屏蔽', 'Excluded') : tr('屏蔽', 'Exclude'));
-          exclude.type = 'button';
-          exclude.disabled = excluded;
-          exclude.setAttribute('aria-label', excluded ? tr(`已屏蔽 ${span.name}`, `${span.name} is excluded`)
-            : tr(`屏蔽 ${span.name}`, `Exclude ${span.name}`));
-          exclude.addEventListener('click', () => setUsageExclusion(span, true, exclude));
-          controls.append(exclude);
-        }
         row.append(controls);
       }
       return row;
@@ -4688,12 +4673,12 @@
       const intervals = lane.device ? [] : mergeIntervals(spans);
       const overlaps = devices.flatMap((device) => {
         const matches = intervals.flatMap(({ startAt, endAt }) => usageInRange(device.sessions, startAt, endAt));
-        return summarizeComparisonApps(comparisonAppSpans(matches)).map((span) => ({ ...span, label: device.label }));
+        return summarizeComparisonApps(comparisonAppSpans(matches)).map((span) => ({ ...span, device }));
       }).sort((a, b) => a.startAt - b.startAt);
       byId('comparison-overlaps').hidden = overlaps.length === 0;
       byId('comparison-overlap-items').replaceChildren(...overlaps.map((span) => {
-        const row = reportRow(span.name, `${span.label} · ${activityDetailLabel(span, dayEnd)}`, span.duration, null);
-        const deduct = focusDeductionButton(span, span.label, dayEnd, covered);
+        const row = reportRow(span.name, `${span.device.label} · ${activityDetailLabel(span, dayEnd)}`, span.duration, null);
+        const deduct = focusDeductionButton(span, span.device, dayEnd, covered);
         if (deduct) {
           const controls = element('span', 'history-controls');
           controls.append(row.lastElementChild, deduct);
@@ -4920,7 +4905,11 @@
     byId('nav-timer').addEventListener('click', () => changeView('timer'));
     byId('nav-report').addEventListener('click', () => changeView('report'));
     byId('nav-usage').addEventListener('click', () => changeView('usage'));
-    byId('open-usage-exclusions').addEventListener('click', openUsageExclusions);
+    byId('open-deduction-rules').addEventListener('click', () => {
+      renderDeductionRules();
+      byId('deduction-rules-result').hidden = true;
+      byId('deduction-rules').showModal();
+    });
     byId('previous-usage-day').addEventListener('click', () => changeUsageDay(1));
     byId('next-usage-day').addEventListener('click', () => changeUsageDay(-1));
     byId('comparison-period').addEventListener('change', renderUsageDay);
@@ -5444,6 +5433,7 @@
       refresh();
       syncDial();
       if (!document.hidden && view === 'usage' && !nativeTimer?.deviceUsage) refreshUsage();
+      if (!document.hidden && Object.keys(state.deductionRules ?? {}).length) refreshActivityRules();
     });
     function restoreRunningAudio() {
       if (state.settings.sound && (state.timer.status === 'running' || state.breakAlert || pendingChime !== undefined) && audioContext?.state !== 'running') unlockAudio();

@@ -25,17 +25,12 @@ internal sealed class DeviceUsage
     private const string StartupSettings = @"Software\YikeFocus\Desktop";
     private const string RunName = "YikeFocus";
     private const int IdleLimit = 5 * 60 * 1000;
-    private const string ExclusionsRoute = "/exclusions/v2";
-    private const string TrayRoute = "/tray/v2";
+    private const string TrayRoute = "/tray/v3";
     private static readonly string DirectoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YikeFocus", "device-usage");
     private static readonly string ConnectionPath = Path.Combine(DirectoryPath, "connection");
     private static readonly string EnabledPath = Path.Combine(DirectoryPath, "enabled");
-    private static readonly string ExclusionsPath = Path.Combine(DirectoryPath, "exclusions-v2.json");
-    private static readonly string LegacyExclusionsPath = Path.Combine(DirectoryPath, "exclusions.json");
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
-    private static readonly Encoding Windows1252 = Encoding.GetEncoding(1252, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-    private static readonly Encoding StrictUtf8 = new UTF8Encoding(false, true);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct LastInput
@@ -66,7 +61,6 @@ internal sealed class DeviceUsage
     private readonly string browser;
     private readonly string launcher;
     private readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8 * 1024 * 1024 };
-    private Dictionary<string, string> exclusions;
     private Span pending;
     private Span current;
     private long previousSample;
@@ -80,29 +74,7 @@ internal sealed class DeviceUsage
         this.page = page;
         this.browser = browser;
         this.launcher = launcher;
-        exclusions = LoadExclusions();
         enabled = File.Exists(EnabledPath);
-    }
-
-    private Dictionary<string, string> LoadExclusions()
-    {
-        if (File.Exists(ExclusionsPath))
-            return new Dictionary<string, string>(json.Deserialize<Dictionary<string, string>>(File.ReadAllText(ExclusionsPath)), StringComparer.OrdinalIgnoreCase);
-
-        var apps = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        if (!File.Exists(LegacyExclusionsPath)) return apps;
-        foreach (var entry in json.Deserialize<Dictionary<string, string>>(File.ReadAllText(LegacyExclusionsPath)))
-            apps[entry.Key] = RepairLegacyName(entry.Value);
-        SaveExclusions(apps);
-        return apps;
-    }
-
-    private static string RepairLegacyName(string name)
-    {
-        // Older hosts decoded UTF-8 query strings with the HTTP listener's Windows encoding.
-        try { return StrictUtf8.GetString(Windows1252.GetBytes(name)); }
-        catch (EncoderFallbackException) { return name; }
-        catch (DecoderFallbackException) { return name; }
     }
 
     internal static string Quote(string argument) { return "\"" + argument + "\""; }
@@ -387,22 +359,6 @@ internal sealed class DeviceUsage
                 }
                 result = Status();
             }
-            else if (request.HttpMethod == "GET" && (path == "/exclusions" || path == ExclusionsRoute)) result = ExclusionStatus();
-            else if (request.HttpMethod == "POST" && (path == "/exclusions/on" || path == "/exclusions/off"))
-            {
-                var query = HttpUtility.ParseQueryString(request.Url.Query, Encoding.UTF8);
-                string app = query["app"];
-                string name = query["name"];
-                bool exclude = path.EndsWith("/on", StringComparison.Ordinal);
-                if (String.IsNullOrWhiteSpace(app) || app.Length > 300
-                    || (exclude && (String.IsNullOrWhiteSpace(name) || name.Length > 300)))
-                {
-                    response.StatusCode = 400;
-                    return;
-                }
-                SetExclusion(app, name, exclude);
-                result = ExclusionStatus();
-            }
             else if (request.HttpMethod == "GET" && path == "/day")
             {
                 long start, end;
@@ -413,7 +369,7 @@ internal sealed class DeviceUsage
                     response.StatusCode = 400;
                     return;
                 }
-                result = new { status = "ready", recording = enabled, sessions = Fetch(start, Math.Min(end, now)), exclusions = ExcludedApps() };
+                result = new { status = "ready", recording = enabled, sessions = Fetch(start, Math.Min(end, now)) };
             }
             else { response.StatusCode = 404; return; }
             payload = Encoding.UTF8.GetBytes(json.Serialize(result));
@@ -424,33 +380,6 @@ internal sealed class DeviceUsage
     }
 
     private object Status() { return new { recording = enabled, startup = StartsAtLogin() }; }
-
-    private object[] ExcludedApps()
-    {
-        return exclusions.Select(entry => (object)new { app = entry.Key, name = entry.Value }).ToArray();
-    }
-
-    private object ExclusionStatus() { return new { status = "ready", exclusions = ExcludedApps() }; }
-
-    private void SetExclusion(string app, string name, bool exclude)
-    {
-        if (exclusions.ContainsKey(app) == exclude) return;
-        if (enabled && !locked) Sample();
-        Flush();
-        var updated = new Dictionary<string, string>(exclusions, StringComparer.OrdinalIgnoreCase);
-        if (exclude) updated[app] = name;
-        else updated.Remove(app);
-        SaveExclusions(updated);
-        exclusions = updated;
-    }
-
-    private void SaveExclusions(Dictionary<string, string> apps)
-    {
-        string next = ExclusionsPath + ".tmp";
-        File.WriteAllText(next, json.Serialize(apps), Encoding.UTF8);
-        if (File.Exists(ExclusionsPath)) File.Replace(next, ExclusionsPath, null);
-        else File.Move(next, ExclusionsPath);
-    }
 
     private void SetEnabled(bool value)
     {
@@ -473,7 +402,7 @@ internal sealed class DeviceUsage
         long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         var input = new LastInput { Size = (uint)Marshal.SizeOf(typeof(LastInput)) };
         uint idle = GetLastInputInfo(ref input) ? unchecked((uint)Environment.TickCount - input.Tick) : 0;
-        if (current != null && !exclusions.ContainsKey(current.app) && now > previousSample && now - previousSample < 6500)
+        if (current != null && now > previousSample && now - previousSample < 6500)
         {
             long activeUntil = Math.Min(now, now - Math.Max(0L, (long)idle - IdleLimit));
             Accumulate(current, previousSample, activeUntil);

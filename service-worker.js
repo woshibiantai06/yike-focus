@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'yike-focus-web-';
-const CACHE = `${CACHE_PREFIX}v0.10.8`;
+const CACHE = `${CACHE_PREFIX}v0.10.9`;
 const root = new URL('./', self.location.href);
 const page = new URL('index.html', root);
 const resources = [page.href, new URL('manifest.webmanifest', root).href, new URL('assets/yike-icon.png', root).href];
