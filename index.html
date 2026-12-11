@@ -929,6 +929,30 @@
     .focus-duration-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .duration-methods { margin: 14px 0; }
     .duration-methods button { flex: 1; }
+    .clock-picker {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+      gap: 8px; padding: 8px 14px 10px; border: 1px solid var(--outline); border-radius: 19px;
+      background: color-mix(in srgb, var(--accent) 6%, transparent);
+    }
+    .clock-part { display: grid; justify-items: center; gap: 3px; }
+    .clock-part > span { font-size: 11px; color: var(--muted); }
+    .clock-picker input {
+      width: min(100%, 108px); min-height: 58px; padding: 0 4px; appearance: textfield;
+      border-color: transparent; border-radius: 12px; background: var(--softer);
+      text-align: center; font-size: clamp(2.4rem, 8vw, 3.2rem); font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums;
+    }
+    .clock-picker input::-webkit-inner-spin-button, .clock-picker input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    .clock-picker input:focus { border-color: var(--accent); }
+    .clock-colon { align-self: center; padding-bottom: 1em; color: var(--muted); font-size: 1.5rem; line-height: 1; }
+    .clock-step {
+      display: grid; place-items: center; width: 54px; min-height: 34px;
+      border: 1px solid transparent; border-radius: 10px; color: var(--accent); background: transparent; cursor: pointer;
+    }
+    .clock-step:hover, .clock-step:focus-visible { background: var(--softer); border-color: var(--outline); color: var(--ink); }
+    .clock-step:active { background: var(--soft); }
+    .clock-step .ico.arrow { width: 10px; height: 10px; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+    .clock-step[data-step="1"] .ico.arrow { transform: rotate(225deg); }
+    @media (pointer: coarse) { .clock-step { min-height: 44px; } }
     .settings-duration { min-width: 0; }
     .settings-duration .focus-duration-fields { gap: 5px; }
     .settings-duration .field input { padding-inline: 7px; }
@@ -936,19 +960,36 @@
     .alarm-toolbar .primary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; }
     :root:is([data-theme="mint"], [data-theme="paper"], [data-theme="apricot"]) .alarm-toolbar .primary { color: #fffaf7; }
     #alarm-next { margin: 0; min-width: 0; }
-    .alarm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
-    .alarm-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; min-width: 0; }
-    .alarm-grid .alarm-card { margin: 0; }
+    .alarm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; padding: 0; margin: 0; list-style: none; }
+    .alarm-grid .alarm-card {
+      display: grid; min-width: 0; margin: 0; padding: 0;
+      transition: transform .19s var(--ease), border-color .19s, box-shadow .19s;
+    }
+    .alarm-card > * { grid-area: 1 / 1; }
+    @media (hover: hover) and (pointer: fine) {
+      .alarm-card:hover {
+        border-color: color-mix(in srgb, var(--accent) 38%, var(--outline));
+        box-shadow: 0 11px 23px color-mix(in srgb, var(--ink) 14%, transparent);
+      }
+    }
+    @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+      .alarm-card:hover { transform: translateY(-3px); }
+    }
+    .alarm-card:has(:focus-visible) { border-color: var(--accent); }
     #alarm-delivery { margin-top: 12px; }
-    .alarm-edit { text-align: start; min-width: 0; border: 0; color: inherit; background: none; padding: 0; cursor: pointer; }
-    .alarm-edit strong { display: block; color: var(--accent); font-size: clamp(2.5rem, 6vw, 3.7rem); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
-    .alarm-edit span { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+    .alarm-edit {
+      display: grid; align-content: start; gap: 7px; min-width: 0; padding: 20px;
+      border: 0; border-radius: inherit; background: none; color: inherit; text-align: start; cursor: pointer;
+    }
+    .alarm-edit strong { padding-inline-end: 52px; color: var(--accent); font-size: clamp(2.5rem, 6vw, 3.7rem); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+    .alarm-edit span { overflow-wrap: anywhere; }
+    .alarm-edit .alarm-name { font-weight: 750; }
     .alarm-card[data-enabled="false"] .alarm-edit strong { color: var(--muted); }
-    .alarm-switch { width: 46px; height: 28px; padding: 3px; margin-top: 5px; border-radius: 99px; border: 1px solid var(--outline); background: var(--deep); display: grid; place-items: center start; cursor: pointer; }
+    .alarm-switch { position: relative; align-self: start; justify-self: end; width: 46px; height: 28px; padding: 3px; margin: 23px 20px 0 0; border-radius: 99px; border: 1px solid var(--outline); background: var(--deep); display: grid; place-items: center start; cursor: pointer; }
     .alarm-switch::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform .18s; }
     .alarm-switch[aria-checked="true"] { background: var(--accent); }
     .alarm-switch[aria-checked="true"]::before { background: var(--selected-ink, var(--button-ink)); transform: translateX(18px); }
-    .alarm-repeat { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .88rem; }
+    .alarm-repeat { color: var(--muted); font-size: .84rem; }
     .alarm-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 7px; }
     .alarm-weekdays button { padding-inline: 0; }
     #alarm-delete { margin-inline-end: auto; }
@@ -1505,7 +1546,10 @@
         <label class="field">分钟<input id="duration-minutes" type="number" min="0" step="1" inputmode="numeric" required autofocus></label>
         <label class="field">秒<input id="duration-seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
       </div>
-      <label class="field" id="duration-clock-field" hidden>结束时间<input id="duration-clock" type="time" required disabled></label>
+      <div class="field" id="duration-clock-field" hidden>
+        <span id="duration-clock-label">结束时间</span>
+        <div class="clock-picker" id="duration-clock" role="group" aria-labelledby="duration-clock-label" tabindex="-1"></div>
+      </div>
       <p class="report-subtitle" id="duration-note"></p>
       <div class="dialog-actions"><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">应用</button></div>
     </form>
@@ -1513,13 +1557,31 @@
   <dialog id="alarm-editor" aria-labelledby="alarm-editor-title">
     <form id="alarm-form">
       <div class="dialog-header"><h2 id="alarm-editor-title">添加闹钟</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
-      <label class="field">响铃时间<input id="alarm-time" type="time" required autofocus></label>
+      <div class="field">
+        <span id="alarm-time-label">响铃时间</span>
+        <div class="clock-picker" id="alarm-time" role="group" aria-labelledby="alarm-time-label" tabindex="-1" autofocus></div>
+      </div>
       <label class="field">名称<input id="alarm-name" type="text" maxlength="48" placeholder="闹钟"></label>
       <div class="field"><span id="alarm-repeat-label">重复</span><div id="alarm-weekdays" class="periods alarm-weekdays" role="group" aria-labelledby="alarm-repeat-label"></div></div>
       <p class="report-subtitle" id="alarm-editor-repeat"></p>
       <div class="dialog-actions"><button type="button" class="soft-button" id="alarm-delete" hidden>删除闹钟</button><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">保存</button></div>
     </form>
   </dialog>
+  <template id="clock-picker-template">
+    <div class="clock-part">
+      <button class="clock-step" type="button" data-step="1" aria-label="增加一小时"><i class="ico arrow" aria-hidden="true"></i></button>
+      <input type="number" min="0" max="23" step="1" inputmode="numeric" aria-label="小时" required>
+      <button class="clock-step" type="button" data-step="-1" aria-label="减少一小时"><i class="ico arrow" aria-hidden="true"></i></button>
+      <span aria-hidden="true">小时</span>
+    </div>
+    <span class="clock-colon" aria-hidden="true">:</span>
+    <div class="clock-part">
+      <button class="clock-step" type="button" data-step="1" aria-label="增加一分钟"><i class="ico arrow" aria-hidden="true"></i></button>
+      <input type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="分钟" required>
+      <button class="clock-step" type="button" data-step="-1" aria-label="减少一分钟"><i class="ico arrow" aria-hidden="true"></i></button>
+      <span aria-hidden="true">分钟</span>
+    </div>
+  </template>
   <dialog id="focus-duration-dialog" aria-labelledby="focus-duration-title">
     <form id="focus-duration-form">
       <div class="dialog-header"><h2 id="focus-duration-title">修正专注时长</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
@@ -1700,6 +1762,8 @@
       '设备用时': 'Device activity', '前一天': 'Previous day', '后一天': 'Next day',
       '闹钟': 'Alarms', '添加闹钟': 'Add alarm', '还没有闹钟。': 'No alarms yet.',
       '响铃时间': 'Alarm time', '名称': 'Name', '重复': 'Repeat', '删除闹钟': 'Delete alarm',
+      '小时': 'Hours', '增加一小时': 'Increase hours', '减少一小时': 'Decrease hours',
+      '增加一分钟': 'Increase minutes', '减少一分钟': 'Decrease minutes',
       '倒计时方式': 'Countdown method', '按时长': 'By duration', '到指定时间': 'Until a time',
       '时间轴对比': 'Compare timelines', '显示时段': 'Time range', '全天': 'All day', '时段明细': 'Time details',
       '显示设备': 'Show devices', '选择统计设备': 'Choose a device for app stats',
@@ -1740,6 +1804,8 @@
       '把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。': 'Save tasks, notes, folders, and focus sessions in one file. Select it on another device to merge your data.',
       '保存设置': 'Save settings', '继续本轮': 'Keep session'
     };
+    const clockPickers = [...document.querySelectorAll('.clock-picker')];
+    for (const picker of clockPickers) picker.append(byId('clock-picker-template').content.cloneNode(true));
     const localizedNodes = [];
     const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (textWalker.nextNode()) {
@@ -3097,7 +3163,7 @@
       minutes.max = byId(`${editingTimer.mode}-minutes`).max;
       setDurationInputs(minutes, byId('duration-seconds'),
         editingTimer.clockTime ? configuredDuration(state.settings, editingTimer.mode) : editingTimer.duration);
-      byId('duration-clock').value = editingTimer.clockTime ?? clockDate.format(Date.now() + editingTimer.remaining);
+      setClockPickerValue('duration-clock', editingTimer.clockTime ?? clockDate.format(Date.now() + editingTimer.remaining));
       selectDurationMethod(editingTimer.clockTime ? 'clock' : 'length');
       byId('duration-dialog').showModal();
       if (durationMethod === 'length') minutes.select();
@@ -3116,7 +3182,8 @@
       for (const button of document.querySelectorAll('[data-duration-method]')) {
         button.setAttribute('aria-pressed', button.dataset.durationMethod === method);
       }
-      byId('duration-clock-field').hidden = byId('duration-clock').disabled = !clock;
+      byId('duration-clock-field').hidden = !clock;
+      for (const input of byId('duration-clock').querySelectorAll('input')) input.disabled = !clock;
       byId('duration-length-fields').hidden = byId('duration-minutes').disabled = byId('duration-seconds').disabled = clock;
       updateDurationNote();
     }
@@ -3129,10 +3196,10 @@
     }
 
     function updateDurationNote() {
-      const time = byId('duration-clock').value;
+      const time = clockPickerValue('duration-clock');
       const at = time && nextClockTime(time, Date.now());
       byId('duration-note').textContent = durationMethod === 'clock'
-        ? (at ? tr(`本轮结束于${clockDayLabel(at)} ${time}。`, `This session ends at ${time} · ${clockDayLabel(at)}.`) : '')
+        ? (at ? tr(`倒计时到${clockDayLabel(at)} ${time}。`, `Counting down to ${time} · ${clockDayLabel(at)}.`) : '')
         : editingTimer?.status === 'idle'
           ? tr('本轮和之后同一模式使用这个时长。', 'Use this duration for this and future sessions in this mode.')
           : tr('调整总时长，已经计过的时间会保留。', 'Change the total duration and keep time already counted.');
@@ -3148,7 +3215,7 @@
       const input = byId('duration-minutes');
       const elapsed = editingTimer.status === 'idle' ? 0 : editingTimer.duration - remainingTime(now);
       if (durationMethod === 'clock') {
-        const clockTime = byId('duration-clock').value;
+        const clockTime = clockPickerValue('duration-clock');
         const clockTarget = nextClockTime(clockTime, now);
         if (!Number.isFinite(clockTarget)) return;
         Object.assign(editingTimer, { clockTime, clockTarget, duration: elapsed + clockTarget - now, remaining: clockTarget - now });
@@ -3180,6 +3247,24 @@
     }
 
     const weekdaysInOrder = [1, 2, 3, 4, 5, 6, 0];
+
+    function setClockPickerValue(id, time) {
+      const parts = time.split(':');
+      byId(id).querySelectorAll('input').forEach((input, index) => { input.value = parts[index]; });
+    }
+
+    function clockPickerValue(id) {
+      const inputs = [...byId(id).querySelectorAll('input')];
+      if (!inputs.every((input) => input.validity.valid && Number.isInteger(input.valueAsNumber))) return '';
+      return inputs.map((input) => String(input.valueAsNumber).padStart(2, '0')).join(':');
+    }
+
+    function stepClockPart(input, step) {
+      const limit = Number(input.max) + 1;
+      const value = Math.max(0, Math.min(input.valueAsNumber || 0, limit - 1));
+      input.value = String((Math.floor(value) + step + limit) % limit).padStart(2, '0');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
 
     function nextClockTime(time, after, days = 127) {
       const [hour, minute] = time.split(':').map(Number);
@@ -3227,7 +3312,8 @@
         const edit = element('button', 'alarm-edit');
         edit.type = 'button';
         edit.setAttribute('aria-label', tr(`编辑闹钟 ${alarm.time} ${alarmName(alarm)}`, `Edit alarm ${alarm.time} ${alarmName(alarm)}`));
-        edit.append(element('strong', '', alarm.time), element('span', '', alarmName(alarm)));
+        edit.append(element('strong', '', alarm.time), element('span', 'alarm-name', alarmName(alarm)),
+          element('span', 'alarm-repeat', repeatLabel(alarm.days)));
         edit.addEventListener('click', () => openAlarmEditor(alarm.id));
         const toggle = element('button', 'alarm-switch');
         toggle.type = 'button';
@@ -3236,7 +3322,7 @@
         toggle.setAttribute('aria-label', `${alarm.time} ${alarmName(alarm)}`);
         toggle.addEventListener('click', () => saveAlarms((state.alarms ?? []).map((entry) => entry.id === alarm.id
           ? { ...entry, enabled: !enabled, at: enabled || entry.days ? entry.at : nextClockTime(entry.time, Date.now()) } : entry), !enabled));
-        card.append(edit, toggle, element('p', 'alarm-repeat', repeatLabel(alarm.days)));
+        card.append(edit, toggle);
         return card;
       }));
       if (focusId) [...list.children].find((card) => card.dataset.alarmId === focusId)
@@ -3275,7 +3361,7 @@
         button.setAttribute('aria-label', labels[day]);
         button.setAttribute('aria-pressed', Boolean(alarmEditDays & (1 << day)));
       }
-      const time = byId('alarm-time').value;
+      const time = clockPickerValue('alarm-time');
       const next = time && nextClockTime(time, Date.now(), alarmEditDays || 127);
       byId('alarm-editor-repeat').textContent = next ? `${repeatLabel(alarmEditDays)} · ${clockDayLabel(next)}` : repeatLabel(alarmEditDays);
     }
@@ -3285,7 +3371,7 @@
       const alarm = state.alarms?.find((entry) => entry.id === id);
       alarmEditDays = alarm?.days ?? 0;
       byId('alarm-editor-title').textContent = alarm ? tr('编辑闹钟', 'Edit alarm') : tr('添加闹钟', 'Add alarm');
-      byId('alarm-time').value = alarm?.time ?? clockDate.format(Date.now() + 5 * MINUTE);
+      setClockPickerValue('alarm-time', alarm?.time ?? clockDate.format(Date.now() + 5 * MINUTE));
       byId('alarm-name').value = alarm?.name ?? '';
       byId('alarm-delete').hidden = !alarm;
       renderAlarmWeekdays();
@@ -5212,13 +5298,30 @@
     byId('nav-timer').addEventListener('click', () => changeView('timer'));
     byId('nav-alarms').addEventListener('click', () => changeView('alarms'));
     byId('alarm-add').addEventListener('click', () => openAlarmEditor());
+    for (const picker of clockPickers) {
+      for (const part of picker.querySelectorAll('.clock-part')) {
+        const input = part.querySelector('input');
+        for (const button of part.querySelectorAll('[data-step]')) {
+          button.addEventListener('click', () => stepClockPart(input, Number(button.dataset.step)));
+        }
+        input.addEventListener('keydown', (event) => {
+          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+          event.preventDefault();
+          stepClockPart(input, event.key === 'ArrowUp' ? 1 : -1);
+        });
+        input.addEventListener('blur', () => {
+          if (!input.disabled && input.validity.valid) input.value = String(input.valueAsNumber).padStart(2, '0');
+        });
+      }
+    }
     byId('alarm-time').addEventListener('input', renderAlarmWeekdays);
     byId('alarm-delete').addEventListener('click', () => {
       if (saveAlarms((state.alarms ?? []).filter((alarm) => alarm.id !== editingAlarmId))) byId('alarm-editor').close();
     });
     byId('alarm-form').addEventListener('submit', (event) => {
       event.preventDefault();
-      const time = byId('alarm-time').value;
+      const time = clockPickerValue('alarm-time');
+      if (!time) return;
       const name = byId('alarm-name').value.trim();
       const alarms = state.alarms ?? [];
       const existing = alarms.find((entry) => entry.id === editingAlarmId);
