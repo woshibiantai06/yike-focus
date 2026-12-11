@@ -929,11 +929,13 @@
     .focus-duration-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .duration-methods { margin: 14px 0; }
     .duration-methods button { flex: 1; }
+    #duration-note { min-height: 2lh; }
     .clock-picker {
       display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
       gap: 8px; padding: 8px 14px 10px; border: 1px solid var(--outline); border-radius: 19px;
       background: color-mix(in srgb, var(--accent) 6%, transparent);
     }
+    .clock-picker:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .clock-part { display: grid; justify-items: center; gap: 3px; }
     .clock-part > span { font-size: 11px; color: var(--muted); }
     .clock-picker input {
@@ -1542,9 +1544,9 @@
         <button type="button" data-duration-method="length" aria-pressed="true">按时长</button>
         <button type="button" data-duration-method="clock" aria-pressed="false">到指定时间</button>
       </div>
-      <div class="focus-duration-fields" id="duration-length-fields">
-        <label class="field">分钟<input id="duration-minutes" type="number" min="0" step="1" inputmode="numeric" required autofocus></label>
-        <label class="field">秒<input id="duration-seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      <div class="field" id="duration-length-fields">
+        <span id="duration-length-label">总时长</span>
+        <div class="clock-picker" id="duration-length" role="group" aria-labelledby="duration-length-label" tabindex="-1" autofocus></div>
       </div>
       <div class="field" id="duration-clock-field" hidden>
         <span id="duration-clock-label">结束时间</span>
@@ -1569,17 +1571,17 @@
   </dialog>
   <template id="clock-picker-template">
     <div class="clock-part">
-      <button class="clock-step" type="button" data-step="1" aria-label="增加一小时"><i class="ico arrow" aria-hidden="true"></i></button>
-      <input type="number" min="0" max="23" step="1" inputmode="numeric" aria-label="小时" required>
-      <button class="clock-step" type="button" data-step="-1" aria-label="减少一小时"><i class="ico arrow" aria-hidden="true"></i></button>
-      <span aria-hidden="true">小时</span>
+      <button class="clock-step" type="button" data-step="1"><i class="ico arrow" aria-hidden="true"></i></button>
+      <input type="number" min="0" step="1" inputmode="numeric" required>
+      <button class="clock-step" type="button" data-step="-1"><i class="ico arrow" aria-hidden="true"></i></button>
+      <span aria-hidden="true"></span>
     </div>
     <span class="clock-colon" aria-hidden="true">:</span>
     <div class="clock-part">
-      <button class="clock-step" type="button" data-step="1" aria-label="增加一分钟"><i class="ico arrow" aria-hidden="true"></i></button>
-      <input type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="分钟" required>
-      <button class="clock-step" type="button" data-step="-1" aria-label="减少一分钟"><i class="ico arrow" aria-hidden="true"></i></button>
-      <span aria-hidden="true">分钟</span>
+      <button class="clock-step" type="button" data-step="1"><i class="ico arrow" aria-hidden="true"></i></button>
+      <input type="number" min="0" step="1" inputmode="numeric" required>
+      <button class="clock-step" type="button" data-step="-1"><i class="ico arrow" aria-hidden="true"></i></button>
+      <span aria-hidden="true"></span>
     </div>
   </template>
   <dialog id="focus-duration-dialog" aria-labelledby="focus-duration-title">
@@ -1746,7 +1748,7 @@
     const defaultSettings = { focus: 25, short: 5, long: 15, rest: 10, sound: true, buttonSound: true, focusAlert: 'chime', focusAfter: 'continue', appTheme: 'mint' };
     const englishMarkup = {
       '点击数字改时长': 'Tap the time to edit',
-      '调整时长': 'Edit duration', '总时长（分钟）': 'Total duration in minutes', '应用': 'Apply',
+      '调整时长': 'Edit duration', '总时长': 'Total duration', '应用': 'Apply',
       '修正专注时长': 'Correct focus time', '改时长': 'Edit time', '分钟': 'Minutes', '秒': 'Seconds',
       '保存': 'Save', '保存并结束': 'Save and finish',
       '外观主题': 'Appearance', '随计时变化': 'Follow timer', '夜紫': 'Twilight', '暖白': 'Warm white', '薄荷': 'Mint', '深海': 'Deep ocean', '杏茶': 'Apricot',
@@ -1764,6 +1766,7 @@
       '响铃时间': 'Alarm time', '名称': 'Name', '重复': 'Repeat', '删除闹钟': 'Delete alarm',
       '小时': 'Hours', '增加一小时': 'Increase hours', '减少一小时': 'Decrease hours',
       '增加一分钟': 'Increase minutes', '减少一分钟': 'Decrease minutes',
+      '增加一秒': 'Increase seconds', '减少一秒': 'Decrease seconds',
       '倒计时方式': 'Countdown method', '按时长': 'By duration', '到指定时间': 'Until a time',
       '时间轴对比': 'Compare timelines', '显示时段': 'Time range', '全天': 'All day', '时段明细': 'Time details',
       '显示设备': 'Show devices', '选择统计设备': 'Choose a device for app stats',
@@ -1804,8 +1807,27 @@
       '把任务、备注、文件夹和专注记录存成一份文件。在另一台设备选中这份文件即可合并。': 'Save tasks, notes, folders, and focus sessions in one file. Select it on another device to merge your data.',
       '保存设置': 'Save settings', '继续本轮': 'Keep session'
     };
+    const clockUnits = {
+      hour: { label: '小时', step: '一小时', max: 23 },
+      minute: { label: '分钟', step: '一分钟', max: 59 },
+      second: { label: '秒', step: '一秒', max: 59 }
+    };
     const clockPickers = [...document.querySelectorAll('.clock-picker')];
-    for (const picker of clockPickers) picker.append(byId('clock-picker-template').content.cloneNode(true));
+    for (const picker of clockPickers) {
+      picker.append(byId('clock-picker-template').content.cloneNode(true));
+      const duration = picker.id === 'duration-length';
+      const units = duration ? ['minute', 'second'] : ['hour', 'minute'];
+      picker.querySelectorAll('.clock-part').forEach((part, index) => {
+        const { label, step, max } = clockUnits[units[index]];
+        const input = part.querySelector('input');
+        input.max = max;
+        input.setAttribute('aria-label', label);
+        part.querySelector('span').textContent = label;
+        part.querySelector('[data-step="1"]').setAttribute('aria-label', `增加${step}`);
+        part.querySelector('[data-step="-1"]').setAttribute('aria-label', `减少${step}`);
+        if (duration) input.id = index === 0 ? 'duration-minutes' : 'duration-seconds';
+      });
+    }
     const localizedNodes = [];
     const textWalker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (textWalker.nextNode()) {
@@ -3162,17 +3184,16 @@
       const minutes = byId('duration-minutes');
       minutes.max = byId(`${editingTimer.mode}-minutes`).max;
       setDurationInputs(minutes, byId('duration-seconds'),
-        editingTimer.clockTime ? configuredDuration(state.settings, editingTimer.mode) : editingTimer.duration);
+        editingTimer.clockTime ? configuredDuration(state.settings, editingTimer.mode) : editingTimer.duration, 2);
       setClockPickerValue('duration-clock', editingTimer.clockTime ?? clockDate.format(Date.now() + editingTimer.remaining));
       selectDurationMethod(editingTimer.clockTime ? 'clock' : 'length');
       byId('duration-dialog').showModal();
-      if (durationMethod === 'length') minutes.select();
-      else byId('duration-clock').focus();
+      byId(durationMethod === 'length' ? 'duration-length' : 'duration-clock').focus({ preventScroll: true });
     }
 
-    function setDurationInputs(minutes, seconds, milliseconds) {
-      minutes.value = Math.floor(milliseconds / MINUTE);
-      seconds.value = Math.floor(milliseconds / 1000) % 60;
+    function setDurationInputs(minutes, seconds, milliseconds, digits = 1) {
+      minutes.value = String(Math.floor(milliseconds / MINUTE)).padStart(digits, '0');
+      seconds.value = String(Math.floor(milliseconds / 1000) % 60).padStart(digits, '0');
       minutes.setCustomValidity('');
     }
 
@@ -3259,10 +3280,19 @@
       return inputs.map((input) => String(input.valueAsNumber).padStart(2, '0')).join(':');
     }
 
-    function stepClockPart(input, step) {
-      const limit = Number(input.max) + 1;
-      const value = Math.max(0, Math.min(input.valueAsNumber || 0, limit - 1));
-      input.value = String((Math.floor(value) + step + limit) % limit).padStart(2, '0');
+    function stepClockPart(picker, input, step) {
+      if (picker.id === 'duration-length') {
+        const minutes = byId('duration-minutes');
+        const seconds = byId('duration-seconds');
+        const duration = (minutes.valueAsNumber || 0) * MINUTE + (seconds.valueAsNumber || 0) * 1000;
+        const change = step * (input === minutes ? MINUTE : 1000);
+        const next = Math.max(0, Math.min(duration + change, Number(minutes.max) * MINUTE));
+        setDurationInputs(minutes, seconds, next, 2);
+      } else {
+        const limit = Number(input.max) + 1;
+        const value = Math.max(0, Math.min(input.valueAsNumber || 0, limit - 1));
+        input.value = String((Math.floor(value) + step + limit) % limit).padStart(2, '0');
+      }
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
@@ -5302,12 +5332,12 @@
       for (const part of picker.querySelectorAll('.clock-part')) {
         const input = part.querySelector('input');
         for (const button of part.querySelectorAll('[data-step]')) {
-          button.addEventListener('click', () => stepClockPart(input, Number(button.dataset.step)));
+          button.addEventListener('click', () => stepClockPart(picker, input, Number(button.dataset.step)));
         }
         input.addEventListener('keydown', (event) => {
           if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
           event.preventDefault();
-          stepClockPart(input, event.key === 'ArrowUp' ? 1 : -1);
+          stepClockPart(picker, input, event.key === 'ArrowUp' ? 1 : -1);
         });
         input.addEventListener('blur', () => {
           if (!input.disabled && input.validity.valid) input.value = String(input.valueAsNumber).padStart(2, '0');
