@@ -25,7 +25,7 @@ internal sealed class DeviceUsage
     private const string StartupSettings = @"Software\YikeFocus\Desktop";
     private const string RunName = "YikeFocus";
     private const int IdleLimit = 5 * 60 * 1000;
-    private const string TrayRoute = "/tray/v3";
+    private const string TrayRoute = "/tray/v4";
     private static readonly string DirectoryPath = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "YikeFocus", "device-usage");
     private static readonly string ConnectionPath = Path.Combine(DirectoryPath, "connection");
@@ -57,6 +57,7 @@ internal sealed class DeviceUsage
     }
 
     private readonly object gate = new object();
+    private readonly ClockAlarms clockAlarms = new ClockAlarms(DirectoryPath);
     private readonly string page;
     private readonly string browser;
     private readonly string launcher;
@@ -233,17 +234,25 @@ internal sealed class DeviceUsage
             };
             menu.Opening += (sender, args) => updateStatus();
             tray.MouseClick += (sender, args) => { if (args.Button == MouseButtons.Left) open(); };
+            tray.BalloonTipClicked += (sender, args) => open();
             tick.Tick += (sender, args) =>
             {
                 if (stop.WaitOne(0)) { context.ExitThread(); return; }
+                string alarm, alarmTitle;
                 lock (gate)
                 {
+                    alarm = clockAlarms.TakeDue(out alarmTitle);
                     try
                     {
                         if (enabled && !locked) Sample();
                         if (lastCleanup != DateTime.Today) CleanOldFiles();
                     }
                     catch (IOException) {}
+                }
+                if (alarm.Length > 0)
+                {
+                    System.Media.SystemSounds.Exclamation.Play();
+                    tray.ShowBalloonTip(10000, alarmTitle, alarm, ToolTipIcon.None);
                 }
                 updateStatus();
             };
@@ -347,6 +356,23 @@ internal sealed class DeviceUsage
                 result = Status();
             }
             else if (request.HttpMethod == "GET" && path == "/status") result = Status();
+            else if (request.HttpMethod == "POST" && path == "/clock-alarms")
+            {
+                if (request.ContentLength64 <= 0 || request.ContentLength64 > 262144)
+                {
+                    response.StatusCode = 400;
+                    return;
+                }
+                using (var reader = new StreamReader(request.InputStream, Encoding.UTF8))
+                {
+                    if (!clockAlarms.Replace(reader.ReadToEnd()))
+                    {
+                        response.StatusCode = 400;
+                        return;
+                    }
+                }
+                result = new { scheduled = true };
+            }
             else if (request.HttpMethod == "GET" && path == TrayRoute)
             {
                 var query = HttpUtility.ParseQueryString(request.Url.Query, Encoding.UTF8);

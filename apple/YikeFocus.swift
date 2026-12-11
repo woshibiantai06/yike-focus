@@ -150,6 +150,8 @@ final class YikeHost: NSObject, ObservableObject, WKNavigationDelegate {
                let snapshot = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] {
                 reminders.update(snapshot)
             }
+        case "alarms":
+            if let json = message["alarms"] as? String { reminders.updateClockAlarms(json) }
         case "requestNotifications":
             reminders.requestAccess()
         case "importBackup":

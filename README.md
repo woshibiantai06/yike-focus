@@ -26,7 +26,8 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - 在「备份与迁移」勾选包含设备用时，可以用备份文件或现有蓝牙同步交换最近 7 天的设备活动。点对比页上的应用时段可计入任务，或给该设备上的应用设置自动归类。纸质学习可以补记起止时间。
 - 在**设置 → 语言 / Language**中切换简体中文和英文。
 - 专注默认 25 分钟、短休息 5 分钟，四轮后长休息 15 分钟。正向计时手动完成，休息默认 10 分钟。
-- 点倒计时或休息的数字可修改总时长，已计时间保留。计时中可切换任务，整轮时长计入完成或提前结束时选中的任务。
+- 点倒计时或休息的数字，可以按分钟和秒设置时长，也可以设定本轮到几点几分。选到已过的钟点时会使用次日的时间。计时中调整会保留已计时间，整轮时长计入完成或提前结束时选中的任务。
+- 在侧栏打开「闹钟」，可以设置一次性提醒，或选择每周重复的日期。Windows 从一刻启动器打开后由托盘提醒，安卓和苹果原生版使用系统通知。网页版请保持页面开启。
 - 正向计时忘停时，点数字填入实际专注时长，再点「保存并结束」。已经完成的记录可点「改时长」，或在报告里点击该条记录的时长。
 - 在设置中选择倒计时结束提示。轻提示可接着正向计时或自动开始休息。持续响铃时，在闹钟上选择继续专注或开始休息。延长的专注与原倒计时合计为一条记录。
 - 报告可在柱状图、任务圆环、专注日历和每日时间轴间切换。时间轴按实际时段排布专注，暂停留白，跨午夜分到两天，旧记录标为估算。点日历日期可查看当天记录。
@@ -57,7 +58,8 @@ An offline, ad-free Pomodoro timer with count-up sessions, task notes, and focus
 - Opt in to include the last seven days of device activity in backups and Bluetooth sync. Select an app session to log time to a task or set up auto-assignment for that app on its device. Enter a time range to log offline study.
 - Switch between Simplified Chinese and English in **Settings → 语言 / Language**.
 - Countdown mode defaults to 25 minutes of focus, a 5-minute break, and a 15-minute break after every four sessions. Count-up sessions end manually and have a 10-minute break by default.
-- Tap a countdown or break timer to change its total duration and keep the time already elapsed. You can switch tasks during a session. The task selected when the session ends gets the full session time.
+- Tap the countdown or break time to set minutes and seconds or pick a clock time for this session. A clock time that has already passed rolls over to tomorrow. Changes preserve time already counted, and the session goes to the task selected when it ends.
+- Open **Alarms** to set a one-time reminder or pick days of the week. The Windows launcher supports tray reminders, and the native Android and Apple apps use system notifications. Keep the web page open for web reminders.
 - If you forgot to stop a count-up, tap the timer, enter the actual focus time, and choose **Save and finish**. Tap **Edit time** after a session or tap its duration in Reports to correct a saved entry.
 - Choose a focus countdown alert in Settings. A soft chime can keep counting up or start a break automatically. A ringing alarm lets you choose what happens next. Overtime and the planned focus time are logged together.
 - Switch between bars, a task donut, a focus calendar, and a daily timeline in Reports. The timeline shows focus blocks by time of day, leaves gaps for pauses, splits sessions at midnight, and labels estimates for older sessions. Tap a calendar date to see its sessions.

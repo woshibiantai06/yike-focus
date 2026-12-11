@@ -146,6 +146,16 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public void updateClockAlarms(String json) {
+            runOnUiThread(() -> ClockAlarms.update(MainActivity.this, json));
+        }
+
+        @JavascriptInterface
+        public String clockAlarmStatus() {
+            return ClockAlarms.status(MainActivity.this);
+        }
+
+        @JavascriptInterface
         public void requestNotifications() {
             runOnUiThread(() -> {
                 if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;

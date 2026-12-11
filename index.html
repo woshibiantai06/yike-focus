@@ -927,6 +927,32 @@
     textarea { min-height: 83px; resize: vertical; }
     .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
     .focus-duration-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .duration-methods { margin: 14px 0; }
+    .duration-methods button { flex: 1; }
+    .settings-duration { min-width: 0; }
+    .settings-duration .focus-duration-fields { gap: 5px; }
+    .settings-duration .field input { padding-inline: 7px; }
+    .alarm-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin: 8px 0 18px; }
+    .alarm-toolbar .primary { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; }
+    :root:is([data-theme="mint"], [data-theme="paper"], [data-theme="apricot"]) .alarm-toolbar .primary { color: #fffaf7; }
+    #alarm-next { margin: 0; min-width: 0; }
+    .alarm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; padding: 0; margin: 0; list-style: none; }
+    .alarm-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px; min-width: 0; }
+    .alarm-grid .alarm-card { margin: 0; }
+    #alarm-delivery { margin-top: 12px; }
+    .alarm-edit { text-align: start; min-width: 0; border: 0; color: inherit; background: none; padding: 0; cursor: pointer; }
+    .alarm-edit strong { display: block; color: var(--accent); font-size: clamp(2.5rem, 6vw, 3.7rem); font-weight: 750; line-height: 1; font-variant-numeric: tabular-nums; }
+    .alarm-edit span { display: block; margin-top: 8px; overflow-wrap: anywhere; }
+    .alarm-card[data-enabled="false"] .alarm-edit strong { color: var(--muted); }
+    .alarm-switch { width: 46px; height: 28px; padding: 3px; margin-top: 5px; border-radius: 99px; border: 1px solid var(--outline); background: var(--deep); display: grid; place-items: center start; cursor: pointer; }
+    .alarm-switch::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: transform .18s; }
+    .alarm-switch[aria-checked="true"] { background: var(--accent); }
+    .alarm-switch[aria-checked="true"]::before { background: var(--selected-ink, var(--button-ink)); transform: translateX(18px); }
+    .alarm-repeat { grid-column: 1 / -1; margin: 0; color: var(--muted); font-size: .88rem; }
+    .alarm-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 7px; }
+    .alarm-weekdays button { padding-inline: 0; }
+    #alarm-delete { margin-inline-end: auto; }
+    @media (max-width: 480px) { .settings-fields:not([data-single="true"]) { grid-template-columns: 1fr; } }
     #focus-duration-dialog .dialog-actions { flex-wrap: wrap; }
     dialog .primary { color: #fffaf7; }
     dialog .primary:hover { background: color-mix(in srgb, var(--accent), black 15%); }
@@ -1073,6 +1099,8 @@
     .ico.chart-icon { border: solid currentColor; border-width: 0 0 1.5px 1.5px; border-radius: 0 0 2px; }
     .ico.usage-icon { border: 1.5px solid currentColor; border-radius: 5px; }
     .ico.usage-icon::after { content: ""; position: absolute; inset: 3px 4px auto; height: 5px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; }
+    .ico.bell-icon::before { content: ""; position: absolute; inset: 2px 3px 4px; border: 1.5px solid currentColor; border-radius: 8px 8px 3px 3px; }
+    .ico.bell-icon::after { content: ""; position: absolute; width: 4px; height: 2px; left: 50%; bottom: 1px; transform: translateX(-50%); border-radius: 0 0 4px 4px; background: currentColor; }
     .ico.chart-icon::after { content: ""; position: absolute; inset: 1px 0 2px 3px; background: currentColor; clip-path: polygon(0 64%, 20% 64%, 20% 100%, 39% 100%, 39% 41%, 60% 41%, 60% 100%, 79% 100%, 79% 12%, 100% 12%, 100% 100%, 0 100%); }
     .ico.settings::before, .ico.settings::after { content: ""; position: absolute; top: 4px; left: 0; right: 0; height: 2px; border-radius: 1px; background: currentColor; box-shadow: 0 6px 0 currentColor; }
     .ico.settings::after { width: 3px; height: 5px; left: 4px; top: 2.5px; box-shadow: 5px 6px 0 currentColor; }
@@ -1215,6 +1243,7 @@
           <button type="button" id="nav-timer" aria-current="page"><i class="ico tasks-icon" aria-hidden="true"></i>任务</button>
           <button type="button" id="nav-report"><i class="ico chart-icon" aria-hidden="true"></i>报告</button>
           <button type="button" id="nav-usage"><i class="ico usage-icon" aria-hidden="true"></i>设备用时</button>
+          <button type="button" id="nav-alarms"><i class="ico bell-icon" aria-hidden="true"></i>闹钟</button>
         </nav>
         <section class="task-pane" aria-labelledby="tasks-heading">
           <div class="task-heading">
@@ -1253,6 +1282,7 @@
               </button>
               <span id="report-title" hidden>专注报告</span>
               <span id="usage-title" hidden>设备用时</span>
+              <span id="alarms-title" hidden>闹钟</span>
             </h1>
           </div>
         </div>
@@ -1401,6 +1431,15 @@
           </section>
         </div>
       </section>
+      <section id="alarms-view" aria-labelledby="alarms-title" hidden>
+        <div class="alarm-toolbar">
+          <p class="report-subtitle" id="alarm-next"></p>
+          <button type="button" class="primary" id="alarm-add" aria-haspopup="dialog"><i class="ico plus" aria-hidden="true"></i>添加闹钟</button>
+        </div>
+        <p class="empty report-card" id="alarm-empty">还没有闹钟。</p>
+        <ul class="alarm-grid" id="alarm-list"></ul>
+        <p class="report-footnote" id="alarm-delivery"></p>
+      </section>
     </main>
   </div>
 
@@ -1458,9 +1497,27 @@
   <dialog id="duration-dialog" aria-labelledby="duration-title">
     <form id="duration-form">
       <div class="dialog-header"><h2 id="duration-title">调整时长</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
-      <label class="field">总时长（分钟）<input id="duration-minutes" type="number" min="1" step="1" required autofocus></label>
+      <div class="periods duration-methods" role="group" aria-label="倒计时方式">
+        <button type="button" data-duration-method="length" aria-pressed="true">按时长</button>
+        <button type="button" data-duration-method="clock" aria-pressed="false">到指定时间</button>
+      </div>
+      <div class="focus-duration-fields" id="duration-length-fields">
+        <label class="field">分钟<input id="duration-minutes" type="number" min="0" step="1" inputmode="numeric" required autofocus></label>
+        <label class="field">秒<input id="duration-seconds" type="number" min="0" max="59" step="1" inputmode="numeric" required></label>
+      </div>
+      <label class="field" id="duration-clock-field" hidden>结束时间<input id="duration-clock" type="time" required disabled></label>
       <p class="report-subtitle" id="duration-note"></p>
       <div class="dialog-actions"><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">应用</button></div>
+    </form>
+  </dialog>
+  <dialog id="alarm-editor" aria-labelledby="alarm-editor-title">
+    <form id="alarm-form">
+      <div class="dialog-header"><h2 id="alarm-editor-title">添加闹钟</h2><button type="button" class="icon-button small" data-close aria-label="关闭"><i class="ico close" aria-hidden="true"></i></button></div>
+      <label class="field">响铃时间<input id="alarm-time" type="time" required autofocus></label>
+      <label class="field">名称<input id="alarm-name" type="text" maxlength="48" placeholder="闹钟"></label>
+      <div class="field"><span id="alarm-repeat-label">重复</span><div id="alarm-weekdays" class="periods alarm-weekdays" role="group" aria-labelledby="alarm-repeat-label"></div></div>
+      <p class="report-subtitle" id="alarm-editor-repeat"></p>
+      <div class="dialog-actions"><button type="button" class="soft-button" id="alarm-delete" hidden>删除闹钟</button><button type="button" class="soft-button" data-close>取消</button><button type="submit" class="primary">保存</button></div>
     </form>
   </dialog>
   <dialog id="focus-duration-dialog" aria-labelledby="focus-duration-title">
@@ -1519,12 +1576,12 @@
         </label>
       </section>
       <section class="settings-section" aria-label="计时设置">
-        <p class="report-subtitle">每个阶段的时长（分钟）</p>
+        <p class="report-subtitle">每个阶段的默认时长</p>
         <div class="settings-fields" id="settings-fields">
-        <label class="field">专注 <input type="number" id="focus-minutes" min="1" max="120" step="1" required></label>
-        <label class="field">短休息 <input type="number" id="short-minutes" min="1" max="60" step="1" required></label>
-        <label class="field">长休息 <input type="number" id="long-minutes" min="1" max="60" step="1" required></label>
-        <label class="field" hidden>休息 <input type="number" id="rest-minutes" min="1" max="60" step="1" required disabled></label>
+          <div class="settings-duration" data-phase="focus" aria-labelledby="focus-settings-label" role="group"><span id="focus-settings-label">专注</span><div class="focus-duration-fields"><label class="field">分钟<input type="number" id="focus-minutes" min="0" max="120" step="1" inputmode="numeric" required></label><label class="field">秒<input type="number" id="focus-seconds" min="0" max="59" step="1" inputmode="numeric" required></label></div></div>
+          <div class="settings-duration" data-phase="short" aria-labelledby="short-settings-label" role="group"><span id="short-settings-label">短休息</span><div class="focus-duration-fields"><label class="field">分钟<input type="number" id="short-minutes" min="0" max="60" step="1" inputmode="numeric" required></label><label class="field">秒<input type="number" id="short-seconds" min="0" max="59" step="1" inputmode="numeric" required></label></div></div>
+          <div class="settings-duration" data-phase="long" aria-labelledby="long-settings-label" role="group"><span id="long-settings-label">长休息</span><div class="focus-duration-fields"><label class="field">分钟<input type="number" id="long-minutes" min="0" max="60" step="1" inputmode="numeric" required></label><label class="field">秒<input type="number" id="long-seconds" min="0" max="59" step="1" inputmode="numeric" required></label></div></div>
+          <div class="settings-duration" data-phase="rest" aria-labelledby="rest-settings-label" role="group" hidden><span id="rest-settings-label">休息</span><div class="focus-duration-fields"><label class="field">分钟<input type="number" id="rest-minutes" min="0" max="60" step="1" inputmode="numeric" required disabled></label><label class="field">秒<input type="number" id="rest-seconds" min="0" max="59" step="1" inputmode="numeric" required disabled></label></div></div>
         </div>
         <div class="finish-settings" id="finish-settings">
         <label class="field">专注倒计时结束提示<select id="focus-alert"><option value="chime">轻轻叮一声</option><option value="alarm">持续响铃并震动</option></select></label>
@@ -1641,6 +1698,9 @@
       '倒计时': 'Countdown', '正向计时': 'Count up', '专注报告': 'Focus report',
       '设置': 'Settings', '番茄计时器': 'Focus timer', '计时模式': 'Timer modes', '专注': 'Focus',
       '设备用时': 'Device activity', '前一天': 'Previous day', '后一天': 'Next day',
+      '闹钟': 'Alarms', '添加闹钟': 'Add alarm', '还没有闹钟。': 'No alarms yet.',
+      '响铃时间': 'Alarm time', '名称': 'Name', '重复': 'Repeat', '删除闹钟': 'Delete alarm',
+      '倒计时方式': 'Countdown method', '按时长': 'By duration', '到指定时间': 'Until a time',
       '时间轴对比': 'Compare timelines', '显示时段': 'Time range', '全天': 'All day', '时段明细': 'Time details',
       '显示设备': 'Show devices', '选择统计设备': 'Choose a device for app stats',
       '同一时段的应用': 'Apps used during this time',
@@ -1673,7 +1733,7 @@
       '写下这一轮想完成的具体事项': 'What would you like to finish?',
       '删除任务': 'Delete task', '删除任务？': 'Delete this task?', '取消': 'Cancel', '保存任务': 'Save task',
       '界面': 'Interface', '设备': 'Device', '声音': 'Sound', '登录 Windows 时打开一刻': 'Open Yike when I sign in to Windows',
-      '计时设置': 'Timer settings', '每个阶段的时长（分钟）': 'Duration in minutes',
+      '计时设置': 'Timer settings', '每个阶段的默认时长': 'Default durations',
       '计时和启动提示音': 'Timer and startup sounds', '按钮轻触音': 'Button sounds',
       '备份与迁移': 'Backup and transfer', '导出备份': 'Export backup', '导入并合并': 'Import and merge', '分享备份': 'Share backup',
       '蓝牙同步': 'Bluetooth sync',
@@ -1727,6 +1787,13 @@
     const expandedReportFolders = new Set();
     let chartTransition;
     let editingTimer;
+    let durationMethod;
+    let editingAlarmId;
+    let alarmEditDays = 0;
+    let checkedAlarmsAt = Date.now();
+    let renderedAlarmMinute;
+    let desktopAlarmSync = Promise.resolve();
+    let alarmDeliveryError = false;
     let focusDurationTarget;
     let editingId = null;
     let editingFolderId = null;
@@ -1773,8 +1840,12 @@
       clockSeconds = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
     }
 
+    function configuredDuration(settings, mode) {
+      return Math.round(settings[mode] * MINUTE);
+    }
+
     function idleTimer(mode, settings, kind = 'countdown') {
-      const duration = kind === 'countup' && mode === 'focus' ? null : settings[mode] * MINUTE;
+      const duration = kind === 'countup' && mode === 'focus' ? null : configuredDuration(settings, mode);
       return { kind, mode, status: 'idle', duration, remaining: duration, elapsed: 0, resumedAt: null, endAt: null, id: null, taskId: null, taskName: null };
     }
 
@@ -2103,7 +2174,7 @@
         id, status: state.breakAlert?.mode === 'focus' ? 'waiting' : status,
         rest, endAt, english, duration, remaining, elapsed, resumedAt, sound: state.settings.sound, countdown: !countingUp,
         focusAlert: state.settings.focusAlert, focusAfter: state.settings.focusAfter,
-        nextBreakDuration: state.settings[nextBreak] * MINUTE, nextBreakTitle: modeNames[nextBreak],
+        nextBreakDuration: configuredDuration(state.settings, nextBreak), nextBreakTitle: modeNames[nextBreak],
         controlCursor: state.nativeControlCursor ?? 0,
         when: countingUp ? resumedAt - elapsed : endAt,
         title: taskName ? `${modeNames[mode]} · ${taskName}` : modeNames[mode]
@@ -2435,7 +2506,8 @@
       byId('timer-kind').hidden = view !== 'timer';
       byId('report-title').hidden = view !== 'report';
       byId('usage-title').hidden = view !== 'usage';
-      for (const page of ['timer', 'report', 'usage']) {
+      byId('alarms-title').hidden = view !== 'alarms';
+      for (const page of ['timer', 'report', 'usage', 'alarms']) {
         const active = view === page;
         byId(`${page}-view`).hidden = !active;
         if (active) byId(`nav-${page}`).setAttribute('aria-current', 'page');
@@ -2445,6 +2517,7 @@
       syncDial();
       if (view === 'report') renderReport();
       if (view === 'usage') refreshUsage();
+      if (view === 'alarms') renderAlarms();
       if (view !== 'timer') refreshActivityRules();
       setDrawerOpen(false);
       if (changed) window.scrollTo(0, 0);
@@ -2452,6 +2525,7 @@
 
     function remainingTime(now = Date.now()) {
       const timer = state.timer;
+      if (timer.status === 'idle' && timer.clockTime) return nextClockTime(timer.clockTime, now) - now;
       return timer.status === 'running' ? Math.max(0, timer.endAt - now) : timer.remaining;
     }
 
@@ -2465,7 +2539,8 @@
     }
 
     function renderDial(now = Date.now()) {
-      const progress = isCountUpFocus() ? (elapsedTime(now) % MINUTE) / MINUTE : 1 - Math.min(1, remainingTime(now) / state.timer.duration);
+      const progress = isCountUpFocus() ? (elapsedTime(now) % MINUTE) / MINUTE
+        : state.timer.status === 'idle' ? 0 : 1 - Math.min(1, remainingTime(now) / state.timer.duration);
       byId('dial').style.setProperty('--elapsed-angle', `${progress * 360}deg`);
     }
 
@@ -2552,7 +2627,9 @@
       if (status === 'running') byId('toggle-timer').setAttribute('aria-describedby', 'hold-hint');
       else byId('toggle-timer').removeAttribute('aria-describedby');
       byId('reset-timer').disabled = status === 'idle';
-      byId('mode-duration').textContent = countingUp ? tr('不限时', 'No time limit') : minutesText(duration / MINUTE);
+      const timer = state.timer;
+      byId('mode-duration').textContent = countingUp ? tr('不限时', 'No time limit')
+        : timer.clockTime ? tr(`到 ${timer.clockTime}`, `Until ${timer.clockTime}`) : durationText(duration);
       const restingSession = mode !== 'focus' ? state.pausedFocus : null;
       byId('session-task-label').textContent = mode !== 'focus'
         ? restingSession ? tr('暂停中的任务', 'Paused task') : tr('下一轮任务', 'Next task')
@@ -2821,6 +2898,8 @@
 
     function continueAfterCountdown(resumedAt) {
       const timer = state.timer;
+      delete timer.clockTime;
+      delete timer.clockTarget;
       Object.assign(timer, { overtime: true, status: 'running', elapsed: timer.duration, resumedAt, endAt: null, focusSince: resumedAt });
       saveState();
       renderTimer();
@@ -2955,10 +3034,19 @@
     }
 
     function resumeTimer(timer, now) {
+      if (timer.clockTime && !isCountUpFocus(timer)) {
+        const target = timer.status === 'idle' ? nextClockTime(timer.clockTime, now) : timer.clockTarget;
+        if (target <= now) return false;
+        const elapsed = timer.duration - timer.remaining;
+        timer.clockTarget = target;
+        timer.remaining = target - now;
+        timer.duration = elapsed + timer.remaining;
+      }
       timer.status = 'running';
       if (timer.mode === 'focus') timer.focusSince = now;
       if (isCountUpFocus(timer)) timer.resumedAt = now;
       else timer.endAt = now + timer.remaining;
+      return true;
     }
 
     function toggleTimer() {
@@ -2980,7 +3068,10 @@
           if (timer.mode === 'focus') delete state.receiptId;
           if (timer.mode === 'focus' && !countingUp && state.cycle === CYCLE_SIZE) state.cycle = 0;
         }
-        resumeTimer(timer, now);
+        if (!resumeTimer(timer, now)) {
+          showToast(tr('目标时间已过，请重新设置时间。', 'The target time passed. Choose a new time.'));
+          return;
+        }
         if (!countingUp && appleBridge) appleBridge.postMessage({ action: 'requestNotifications' });
         else nativeTimer?.requestNotifications();
       }
@@ -3002,15 +3093,49 @@
         return;
       }
       editingTimer = state.timer;
-      const input = byId('duration-minutes');
-      input.max = byId(`${editingTimer.mode}-minutes`).max;
-      input.value = editingTimer.duration / MINUTE;
-      input.setCustomValidity('');
-      byId('duration-note').textContent = editingTimer.status === 'idle'
-        ? tr('本轮和之后同一模式使用这个时长。', 'This sets the duration for this and future sessions in this mode.')
-        : tr('调整总时长，已经计过的时间会保留。', 'Change the total duration and keep the elapsed time.');
+      const minutes = byId('duration-minutes');
+      minutes.max = byId(`${editingTimer.mode}-minutes`).max;
+      setDurationInputs(minutes, byId('duration-seconds'),
+        editingTimer.clockTime ? configuredDuration(state.settings, editingTimer.mode) : editingTimer.duration);
+      byId('duration-clock').value = editingTimer.clockTime ?? clockDate.format(Date.now() + editingTimer.remaining);
+      selectDurationMethod(editingTimer.clockTime ? 'clock' : 'length');
       byId('duration-dialog').showModal();
-      input.select();
+      if (durationMethod === 'length') minutes.select();
+      else byId('duration-clock').focus();
+    }
+
+    function setDurationInputs(minutes, seconds, milliseconds) {
+      minutes.value = Math.floor(milliseconds / MINUTE);
+      seconds.value = Math.floor(milliseconds / 1000) % 60;
+      minutes.setCustomValidity('');
+    }
+
+    function selectDurationMethod(method) {
+      durationMethod = method;
+      const clock = method === 'clock';
+      for (const button of document.querySelectorAll('[data-duration-method]')) {
+        button.setAttribute('aria-pressed', button.dataset.durationMethod === method);
+      }
+      byId('duration-clock-field').hidden = byId('duration-clock').disabled = !clock;
+      byId('duration-length-fields').hidden = byId('duration-minutes').disabled = byId('duration-seconds').disabled = clock;
+      updateDurationNote();
+    }
+
+    function clockDayLabel(at, now = Date.now()) {
+      const day = toDay(new Date(at)).getTime();
+      if (day === toDay(new Date(now)).getTime()) return tr('今天', 'Today');
+      if (day === shiftDays(new Date(now), 1).getTime()) return tr('明天', 'Tomorrow');
+      return dateInHeader.format(at);
+    }
+
+    function updateDurationNote() {
+      const time = byId('duration-clock').value;
+      const at = time && nextClockTime(time, Date.now());
+      byId('duration-note').textContent = durationMethod === 'clock'
+        ? (at ? tr(`本轮结束于${clockDayLabel(at)} ${time}。`, `This session ends at ${time} · ${clockDayLabel(at)}.`) : '')
+        : editingTimer?.status === 'idle'
+          ? tr('本轮和之后同一模式使用这个时长。', 'Use this duration for this and future sessions in this mode.')
+          : tr('调整总时长，已经计过的时间会保留。', 'Change the total duration and keep time already counted.');
     }
 
     function applyDurationEdit(event) {
@@ -3021,22 +3146,204 @@
         return;
       }
       const input = byId('duration-minutes');
-      const duration = input.valueAsNumber * MINUTE;
-      const elapsed = editingTimer.duration - remainingTime(now);
-      if (duration <= elapsed) {
-        input.setCustomValidity(tr(`总时长须超过已用的 ${durationText(elapsed)}。`, `Enter a duration longer than the elapsed ${durationText(elapsed)}.`));
-        input.reportValidity();
-        return;
+      const elapsed = editingTimer.status === 'idle' ? 0 : editingTimer.duration - remainingTime(now);
+      if (durationMethod === 'clock') {
+        const clockTime = byId('duration-clock').value;
+        const clockTarget = nextClockTime(clockTime, now);
+        if (!Number.isFinite(clockTarget)) return;
+        Object.assign(editingTimer, { clockTime, clockTarget, duration: elapsed + clockTarget - now, remaining: clockTarget - now });
+      } else {
+        const duration = input.valueAsNumber * MINUTE + byId('duration-seconds').valueAsNumber * 1000;
+        if (!validateDuration(input, duration, elapsed)) return;
+        state.settings[editingTimer.mode] = duration / MINUTE;
+        delete editingTimer.clockTime;
+        delete editingTimer.clockTarget;
+        Object.assign(editingTimer, { duration, remaining: duration - elapsed });
       }
-      state.settings[editingTimer.mode] = input.valueAsNumber;
-      editingTimer.duration = duration;
-      editingTimer.remaining = duration - elapsed;
       if (editingTimer.status === 'running') editingTimer.endAt = now + editingTimer.remaining;
       saveState();
       renderTimer();
       byId('duration-dialog').close();
       playButtonClick(true);
-      showToast(tr('时长已更新。', 'Duration updated.'));
+      showToast(tr('倒计时已更新。', 'Countdown updated.'));
+    }
+
+    function validateDuration(input, duration, elapsed = 0) {
+      const valid = Number.isSafeInteger(duration) && duration > elapsed && duration <= Number(input.max) * MINUTE;
+      if (valid) return true;
+      const minimum = elapsed ? tr(`时长须超过已用的 ${durationText(elapsed)}。`, `Enter more than the elapsed ${durationText(elapsed)}.`)
+        : tr('时长至少为 1 秒。', 'Enter at least 1 second.');
+      input.setCustomValidity(duration > Number(input.max) * MINUTE
+        ? tr(`总时长最多 ${input.max} 分钟。`, `Enter no more than ${input.max} minutes.`) : minimum);
+      input.reportValidity();
+      return false;
+    }
+
+    const weekdaysInOrder = [1, 2, 3, 4, 5, 6, 0];
+
+    function nextClockTime(time, after, days = 127) {
+      const [hour, minute] = time.split(':').map(Number);
+      const date = new Date(after);
+      for (let offset = 0; offset <= 7; offset++) {
+        const candidate = new Date(date.getFullYear(), date.getMonth(), date.getDate() + offset, hour, minute);
+        if ((days & (1 << candidate.getDay())) && candidate.getTime() > after) return candidate.getTime();
+      }
+      return Infinity;
+    }
+
+    function alarmName(alarm) {
+      return alarm.name || tr('闹钟', 'Alarm');
+    }
+
+    function nextAlarmAt(alarm, now) {
+      return !alarm.enabled ? Infinity : alarm.days ? nextClockTime(alarm.time, now, alarm.days) : alarm.at;
+    }
+
+    function repeatLabel(days) {
+      if (!days) return tr('仅响一次', 'Once');
+      if (days === 127) return tr('每天', 'Every day');
+      if (days === 62) return tr('工作日', 'Weekdays');
+      if (days === 65) return tr('周末', 'Weekends');
+      const names = tr(['周日', '周一', '周二', '周三', '周四', '周五', '周六'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+      return weekdaysInOrder.filter((day) => days & (1 << day)).map((day) => names[day]).join(' · ');
+    }
+
+    function renderAlarms(now = Date.now()) {
+      renderedAlarmMinute = Math.floor(now / MINUTE);
+      const alarms = (state.alarms ?? []).map((alarm) => ({ alarm, at: nextAlarmAt(alarm, now) }))
+        .sort((a, b) => (a.at - b.at) || a.alarm.time.localeCompare(b.alarm.time));
+      const next = alarms.find(({ at }) => at > now && at < Infinity);
+      byId('alarm-next').textContent = next
+        ? tr(`下次响铃 · ${clockDayLabel(next.at, now)} ${next.alarm.time}`, `Next alarm · ${clockDayLabel(next.at, now)} ${next.alarm.time}`) : '';
+      byId('alarm-empty').hidden = alarms.length > 0;
+      const list = byId('alarm-list');
+      const previous = document.activeElement;
+      const focusId = list.contains(previous) ? previous.closest('li')?.dataset.alarmId : null;
+      list.replaceChildren(...alarms.map(({ alarm, at }) => {
+        const card = element('li', 'report-card alarm-card');
+        const enabled = alarm.enabled && at > now;
+        card.dataset.enabled = enabled;
+        card.dataset.alarmId = alarm.id;
+        const edit = element('button', 'alarm-edit');
+        edit.type = 'button';
+        edit.setAttribute('aria-label', tr(`编辑闹钟 ${alarm.time} ${alarmName(alarm)}`, `Edit alarm ${alarm.time} ${alarmName(alarm)}`));
+        edit.append(element('strong', '', alarm.time), element('span', '', alarmName(alarm)));
+        edit.addEventListener('click', () => openAlarmEditor(alarm.id));
+        const toggle = element('button', 'alarm-switch');
+        toggle.type = 'button';
+        toggle.setAttribute('role', 'switch');
+        toggle.setAttribute('aria-checked', enabled);
+        toggle.setAttribute('aria-label', `${alarm.time} ${alarmName(alarm)}`);
+        toggle.addEventListener('click', () => saveAlarms((state.alarms ?? []).map((entry) => entry.id === alarm.id
+          ? { ...entry, enabled: !enabled, at: enabled || entry.days ? entry.at : nextClockTime(entry.time, Date.now()) } : entry), !enabled));
+        card.append(edit, toggle, element('p', 'alarm-repeat', repeatLabel(alarm.days)));
+        return card;
+      }));
+      if (focusId) [...list.children].find((card) => card.dataset.alarmId === focusId)
+        ?.querySelector(previous.getAttribute('role') === 'switch' ? '.alarm-switch' : '.alarm-edit').focus({ preventScroll: true });
+      renderAlarmDelivery();
+    }
+
+    function renderAlarmDelivery() {
+      const status = nativeTimer?.clockAlarmStatus?.();
+      let message = '';
+      if (alarmDeliveryError) message = tr('后台闹钟暂未同步，请从桌面图标重新打开一刻。', 'Background alarms are out of sync. Reopen Yike from its desktop shortcut.');
+      else if (status === 'permission') message = tr('请在系统设置允许一刻发送通知，后台响铃需要通知权限。', 'Allow Yike notifications in system settings for background alarms.');
+      else if (status === 'inexact') message = tr('系统暂未允许精确闹钟，后台提醒可能延迟。', 'System settings can delay alarm delivery.');
+      else if (!nativeTimer?.updateClockAlarms && !appleBridge && !desktopUsage) message = tr('网页版请保持页面开启，后台提醒可能延迟。', 'Keep this page open. Background reminders may be delayed.');
+      byId('alarm-delivery').textContent = message;
+      byId('alarm-delivery').hidden = !message;
+    }
+
+    function renderAlarmWeekdays() {
+      const names = tr(['日', '一', '二', '三', '四', '五', '六'], ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']);
+      const labels = tr(['周日', '周一', '周二', '周三', '周四', '周五', '周六'], ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']);
+      const group = byId('alarm-weekdays');
+      if (!group.childElementCount) group.replaceChildren(...weekdaysInOrder.map((day) => {
+        const button = element('button');
+        button.type = 'button';
+        button.dataset.day = day;
+        button.addEventListener('click', () => {
+          alarmEditDays ^= 1 << day;
+          renderAlarmWeekdays();
+        });
+        return button;
+      }));
+      for (const button of group.children) {
+        const day = Number(button.dataset.day);
+        button.textContent = names[day];
+        button.setAttribute('aria-label', labels[day]);
+        button.setAttribute('aria-pressed', Boolean(alarmEditDays & (1 << day)));
+      }
+      const time = byId('alarm-time').value;
+      const next = time && nextClockTime(time, Date.now(), alarmEditDays || 127);
+      byId('alarm-editor-repeat').textContent = next ? `${repeatLabel(alarmEditDays)} · ${clockDayLabel(next)}` : repeatLabel(alarmEditDays);
+    }
+
+    function openAlarmEditor(id) {
+      editingAlarmId = id;
+      const alarm = state.alarms?.find((entry) => entry.id === id);
+      alarmEditDays = alarm?.days ?? 0;
+      byId('alarm-editor-title').textContent = alarm ? tr('编辑闹钟', 'Edit alarm') : tr('添加闹钟', 'Add alarm');
+      byId('alarm-time').value = alarm?.time ?? clockDate.format(Date.now() + 5 * MINUTE);
+      byId('alarm-name').value = alarm?.name ?? '';
+      byId('alarm-delete').hidden = !alarm;
+      renderAlarmWeekdays();
+      byId('alarm-editor').showModal();
+    }
+
+    function saveAlarms(alarms, requestAccess = false) {
+      if (!saveState({ ...state, alarms })) {
+        showToast(tr('无法保存闹钟，请重试。', 'Could not save alarms. Try again.'));
+        return false;
+      }
+      if (requestAccess) {
+        if (nativeTimer?.updateClockAlarms) nativeTimer.requestNotifications();
+        else if (appleBridge) appleBridge.postMessage({ action: 'requestNotifications' });
+        else unlockAudio();
+      }
+      syncClockAlarms();
+      renderAlarms();
+      return true;
+    }
+
+    function syncClockAlarms() {
+      const now = Date.now();
+      const alarms = (state.alarms ?? []).filter((alarm) => nextAlarmAt(alarm, now) > now && alarm.enabled)
+        .map((alarm) => ({ ...alarm, name: alarmName(alarm) }));
+      const json = JSON.stringify({ alarms, english });
+      if (nativeTimer?.updateClockAlarms) nativeTimer.updateClockAlarms(json);
+      else if (appleBridge) appleBridge.postMessage({ action: 'alarms', alarms: json });
+      else if (desktopUsage) {
+        desktopAlarmSync = desktopAlarmSync.then(async () => {
+          try {
+            await desktopRequest('/clock-alarms', 'POST', json);
+            alarmDeliveryError = false;
+          } catch {
+            alarmDeliveryError = true;
+          }
+          renderAlarmDelivery();
+        });
+      }
+    }
+
+    function checkClockAlarms(now = Date.now()) {
+      const alarms = state.alarms ?? [];
+      const since = Math.max(checkedAlarmsAt, now - 90_000);
+      checkedAlarmsAt = now;
+      if (!nativeTimer?.updateClockAlarms && !appleBridge && (!desktopUsage || alarmDeliveryError)) {
+        const due = alarms.filter((alarm) => {
+          const at = nextAlarmAt(alarm, since);
+          return at > since && at <= now;
+        });
+        if (due.length) {
+          if (audioContext?.state === 'running') playBell();
+          showToast(due.map(alarmName).join(' · '));
+        }
+      }
+      const expired = alarms.some((alarm) => alarm.enabled && !alarm.days && alarm.at <= now);
+      if (expired) saveState({ ...state, alarms: alarms.map((alarm) => alarm.enabled && !alarm.days && alarm.at <= now ? { ...alarm, enabled: false } : alarm) });
+      if (view === 'alarms' && (expired || renderedAlarmMinute !== Math.floor(now / MINUTE))) renderAlarms(now);
     }
 
     function openFocusDurationEditor(recordId = null) {
@@ -4071,9 +4378,9 @@
       }
     }
 
-    async function desktopRequest(path, method = 'GET') {
+    async function desktopRequest(path, method = 'GET', body) {
       const response = await fetch(`http://127.0.0.1:${desktopUsage.port}${path}`, {
-        method, headers: { Authorization: `Bearer ${desktopUsage.token}` },
+        method, body, headers: { Authorization: `Bearer ${desktopUsage.token}` },
         cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(4500)
       });
       if (!response.ok) throw new Error('Device activity unavailable');
@@ -4903,6 +5210,23 @@
     }
 
     byId('nav-timer').addEventListener('click', () => changeView('timer'));
+    byId('nav-alarms').addEventListener('click', () => changeView('alarms'));
+    byId('alarm-add').addEventListener('click', () => openAlarmEditor());
+    byId('alarm-time').addEventListener('input', renderAlarmWeekdays);
+    byId('alarm-delete').addEventListener('click', () => {
+      if (saveAlarms((state.alarms ?? []).filter((alarm) => alarm.id !== editingAlarmId))) byId('alarm-editor').close();
+    });
+    byId('alarm-form').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const time = byId('alarm-time').value;
+      const name = byId('alarm-name').value.trim();
+      const alarms = state.alarms ?? [];
+      const existing = alarms.find((entry) => entry.id === editingAlarmId);
+      const at = alarmEditDays ? 0 : nextClockTime(time, Date.now());
+      if (!Number.isFinite(at)) return;
+      const alarm = { id: existing?.id ?? newId(), name, time, days: alarmEditDays, enabled: existing?.enabled ?? true, at };
+      if (saveAlarms(alarms.filter((entry) => entry.id !== alarm.id).concat(alarm), alarm.enabled)) byId('alarm-editor').close();
+    });
     byId('nav-report').addEventListener('click', () => changeView('report'));
     byId('nav-usage').addEventListener('click', () => changeView('usage'));
     byId('open-deduction-rules').addEventListener('click', () => {
@@ -4966,7 +5290,13 @@
     const toggleButton = byId('toggle-timer');
     byId('edit-time').addEventListener('click', openDurationEditor);
     byId('duration-form').addEventListener('submit', applyDurationEdit);
-    byId('duration-minutes').addEventListener('input', (event) => event.currentTarget.setCustomValidity(''));
+    byId('duration-form').addEventListener('input', () => {
+      byId('duration-minutes').setCustomValidity('');
+      updateDurationNote();
+    });
+    for (const button of document.querySelectorAll('[data-duration-method]')) {
+      button.addEventListener('click', () => selectDurationMethod(button.dataset.durationMethod));
+    }
     byId('focus-duration-form').addEventListener('submit', applyFocusDurationEdit);
     byId('focus-duration-form').addEventListener('input', () => byId('actual-minutes').setCustomValidity(''));
     toggleButton.style.setProperty('--hold-time', `${HOLD_TIME}ms`);
@@ -5300,9 +5630,9 @@
       byId('settings-fields').dataset.single = countup;
       for (const mode of Object.keys(modeNames)) {
         const input = byId(`${mode}-minutes`);
-        input.disabled = countup ? mode !== 'rest' : mode === 'rest';
-        input.closest('label').hidden = input.disabled;
-        input.value = state.settings[mode];
+        const seconds = byId(`${mode}-seconds`);
+        input.closest('.settings-duration').hidden = seconds.disabled = input.disabled = countup ? mode !== 'rest' : mode === 'rest';
+        setDurationInputs(input, seconds, configuredDuration(state.settings, mode));
       }
       byId('settings-note').textContent = countup
         ? tr('正向专注由你结束。休息时长从下一轮开始生效。', 'Finish count-up sessions when you’re ready. Break length changes apply to the next session.')
@@ -5357,13 +5687,22 @@
     byId('focus-alert').addEventListener('change', (event) => {
       byId('focus-after-field').hidden = event.currentTarget.value !== 'chime';
     });
+    byId('settings-fields').addEventListener('input', (event) => {
+      const phase = event.target.closest('.settings-duration')?.dataset.phase;
+      if (phase) byId(`${phase}-minutes`).setCustomValidity('');
+    });
     byId('settings-form').addEventListener('submit', (event) => {
       event.preventDefault();
       settleTimer();
+      const settings = { ...state.settings };
       for (const mode of Object.keys(modeNames)) {
         const input = byId(`${mode}-minutes`);
-        if (!input.disabled) state.settings[mode] = input.valueAsNumber;
+        if (input.disabled) continue;
+        const duration = input.valueAsNumber * MINUTE + byId(`${mode}-seconds`).valueAsNumber * 1000;
+        if (!validateDuration(input, duration)) return;
+        settings[mode] = duration / MINUTE;
       }
+      state.settings = settings;
       state.settings.sound = byId('sounds').checked;
       state.settings.focusAlert = byId('focus-alert').value;
       state.settings.focusAfter = byId('focus-after').value;
@@ -5377,8 +5716,10 @@
         renderToday();
         if (view === 'report') renderReport();
         if (view === 'usage') refreshUsage();
+        if (view === 'alarms') renderAlarms();
+        syncClockAlarms();
       }
-      if (state.timer.status === 'idle') state.timer = idleTimer(state.timer.mode, state.settings, state.timer.kind);
+      if (state.timer.status === 'idle' && !state.timer.clockTime) state.timer = idleTimer(state.timer.mode, state.settings, state.timer.kind);
       else restoreRunningAudio();
       saveState();
       playButtonClick(true);
@@ -5405,7 +5746,7 @@
       syncBackgroundSound(now.getTime());
       flushChime(now.getTime());
       if (state.breakAlert || byId('break-alarm').open) syncBreakAlarm(now.getTime());
-      if (state.timer.status === 'running') renderClock(now.getTime());
+      if (state.timer.status === 'running' || (state.timer.status === 'idle' && state.timer.clockTime)) renderClock(now.getTime());
       if (displayedDay !== now.toDateString()) {
         renderToday(now);
         if (view === 'report') renderReport();
@@ -5414,6 +5755,7 @@
 
     window.addEventListener('storage', (event) => {
       if (event.key !== STORAGE_KEY) return;
+      const previousAlarms = JSON.stringify(state.alarms ?? []);
       state = loadState();
       syncBackgroundSound();
       applyLanguage();
@@ -5423,6 +5765,8 @@
       renderToday();
       if (view === 'report') renderReport();
       if (view === 'usage') refreshUsage();
+      if (view === 'alarms') renderAlarms();
+      if (previousAlarms !== JSON.stringify(state.alarms ?? [])) syncClockAlarms();
     });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) {
@@ -5431,11 +5775,18 @@
         cancelTaskDrag();
       } else restoreRunningAudio();
       refresh();
+      if (!document.hidden) {
+        checkClockAlarms();
+        if (view === 'alarms') renderAlarmDelivery();
+      }
       syncDial();
       if (!document.hidden && view === 'usage' && !nativeTimer?.deviceUsage) refreshUsage();
       if (!document.hidden && Object.keys(state.deductionRules ?? {}).length) refreshActivityRules();
     });
     function restoreRunningAudio() {
+      const browserAlarms = !nativeTimer?.updateClockAlarms && !appleBridge && (!desktopUsage || alarmDeliveryError)
+        && state.alarms?.some((alarm) => alarm.enabled);
+      if (browserAlarms && audioContext?.state !== 'running' && navigator.userActivation?.hasBeenActive) unlockAudio();
       if (state.settings.sound && (state.timer.status === 'running' || state.breakAlert || pendingChime !== undefined) && audioContext?.state !== 'running') unlockAudio();
     }
     const launch = byId('launch');
@@ -5600,6 +5951,8 @@
     reducedMotion.addEventListener('change', syncDial);
     applyLanguage();
     saveState();
+    checkClockAlarms();
+    syncClockAlarms();
     renderTasks();
     renderSidebar();
     renderTimer();
@@ -5620,6 +5973,7 @@
       navigator.serviceWorker.register('./service-worker.js').catch(() => {});
     }
     setInterval(refresh, 200);
+    setInterval(checkClockAlarms, 1000);
     setInterval(() => {
       if (view === 'usage' && !document.hidden && usageOffset === 0) refreshUsage();
     }, 25_000);
